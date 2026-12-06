@@ -1,0 +1,72 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../domain/models.dart';
+
+/// Ajustes guardados en el teléfono, para reaplicarlos al reconectar.
+/// Así el EQ no se pierde aunque la app no esté abierta (requisito clave:
+/// la app oficial lo pierde).
+class SavedSettings {
+  const SavedSettings({
+    this.lastDeviceId,
+    this.ancMode = AncMode.off,
+    this.ancLevel = AncLevel.high,
+    this.eqPreset = EqPreset.defaultEq,
+    this.bandGains,
+    this.autoReapply = true,
+  });
+
+  final String? lastDeviceId;
+  final AncMode ancMode;
+  final AncLevel ancLevel;
+  final EqPreset eqPreset;
+  final List<double>? bandGains;
+  final bool autoReapply;
+}
+
+abstract class SettingsStore {
+  Future<SavedSettings> load();
+  Future<void> save(SavedSettings s);
+}
+
+class MemorySettingsStore implements SettingsStore {
+  SavedSettings value = const SavedSettings();
+  @override
+  Future<SavedSettings> load() async => value;
+  @override
+  Future<void> save(SavedSettings s) async => value = s;
+}
+
+class PrefsSettingsStore implements SettingsStore {
+  static const _k = 'hayseat.';
+
+  @override
+  Future<SavedSettings> load() async {
+    final p = await SharedPreferences.getInstance();
+    T byName<T extends Enum>(List<T> values, String key, T def) {
+      final n = p.getString('$_k$key');
+      return values.firstWhere((v) => v.name == n, orElse: () => def);
+    }
+
+    return SavedSettings(
+      lastDeviceId: p.getString('${_k}lastDeviceId'),
+      ancMode: byName(AncMode.values, 'ancMode', AncMode.off),
+      ancLevel: byName(AncLevel.values, 'ancLevel', AncLevel.high),
+      eqPreset: byName(EqPreset.values, 'eqPreset', EqPreset.defaultEq),
+      bandGains: p.getStringList('${_k}bandGains')?.map(double.parse).toList(),
+      autoReapply: p.getBool('${_k}autoReapply') ?? true,
+    );
+  }
+
+  @override
+  Future<void> save(SavedSettings s) async {
+    final p = await SharedPreferences.getInstance();
+    if (s.lastDeviceId != null) await p.setString('${_k}lastDeviceId', s.lastDeviceId!);
+    await p.setString('${_k}ancMode', s.ancMode.name);
+    await p.setString('${_k}ancLevel', s.ancLevel.name);
+    await p.setString('${_k}eqPreset', s.eqPreset.name);
+    if (s.bandGains != null) {
+      await p.setStringList('${_k}bandGains', s.bandGains!.map((g) => '$g').toList());
+    }
+    await p.setBool('${_k}autoReapply', s.autoReapply);
+  }
+}

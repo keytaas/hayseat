@@ -1,0 +1,65 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  ios-unsigned:
+    # IPA sin firmar: SideStore la firma con su Apple ID al instalarla.
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generar carpeta ios si no existe
+        run: |
+          if [ ! -d ios ]; then flutter create --platforms=ios --org com.hayseat .; fi
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'HaySeat usa Bluetooth para controlar tus audífonos Haylou.'" ios/Runner/Info.plist || true
+          # Segundo plano BLE: iOS reconecta y despierta la app para reaplicar el EQ.
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" ios/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" ios/Runner/Info.plist || true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Empaquetar IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -qr HaySeat-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HaySeat-ios-unsigned
+          path: HaySeat-unsigned.ipa
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: |
+          if (!(Test-Path windows)) { flutter create --platforms=windows --org com.hayseat . }
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HaySeat-windows
+          path: build/windows/x64/runner/Release/
