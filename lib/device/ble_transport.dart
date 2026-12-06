@@ -86,11 +86,11 @@ class BleTransport implements HeadphoneTransport {
     // en segundo plano, y así se pueden reaplicar los ajustes guardados.
     await device.connect(autoConnect: true);
     await device.discoverServices();
-    _write = await device.getCharacteristic(channel.service, channel.write);
+    _write = await device.getCharacteristic(channel.write, service: channel.service);
     // CF06 no responde a estas tramas (verificado): suscripción opcional,
     // solo para depurar. Si falla, el control sigue funcionando.
     try {
-      final notify = await device.getCharacteristic(channel.service, channel.notify);
+      final notify = await device.getCharacteristic(channel.notify, service: channel.service);
       _notifySub = notify.onValueReceived.listen(_onData);
       await notify.notifications.subscribe();
     } catch (_) {}
