@@ -62,4 +62,15 @@ void main() {
       'AA BB CC C0 F2 00 05 01 03 00 07 02 DD EE FF',
     ]);
   });
+
+  test('sendRaw envía tal cual y lo registra', () async {
+    final t = FakeTransport(latency: Duration.zero);
+    final lines = <String>[];
+    t.log.listen(lines.add);
+    await t.connect(const DeviceInfo(id: 'x', name: 'x'));
+    await t.sendRaw([0xAA, 0x01]);
+    await Future<void>.delayed(Duration.zero);
+    expect(t.sentFrames.last, 'AA 01');
+    expect(lines, ['> AA 01']);
+  });
 }

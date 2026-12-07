@@ -4,6 +4,7 @@ import '../device/ble_transport.dart';
 import '../device/fake_transport.dart';
 import '../domain/models.dart';
 import '../state/headphone_controller.dart';
+import 'diag_page.dart';
 import 'eq_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -22,6 +23,14 @@ class HomePage extends StatelessWidget {
           appBar: AppBar(
             title: const Text('HaySeat'),
             actions: [
+              IconButton(
+                tooltip: 'Pruebas ANC',
+                icon: const Icon(Icons.science_outlined),
+                onPressed: connected
+                    ? () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => DiagPage(controller: c)))
+                    : null,
+              ),
               Row(children: [
                 const Text('Simulado'),
                 Switch(
