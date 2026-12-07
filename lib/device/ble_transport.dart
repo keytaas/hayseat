@@ -36,6 +36,13 @@ class BleTransport implements HeadphoneTransport {
   @override
   Stream<LinkState> get linkState => _link.stream;
 
+  final _log = StreamController<String>.broadcast();
+  @override
+  Stream<String> get log => _log.stream;
+
+  @override
+  Future<void> sendRaw(List<int> bytes) => _send(Uint8List.fromList(bytes));
+
   @override
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)}) {
     final out = StreamController<List<DeviceInfo>>();
@@ -97,6 +104,7 @@ class BleTransport implements HeadphoneTransport {
   }
 
   void _onData(Uint8List bytes) {
+    _log.add('< ${_hex(bytes)}');
     _rx.addAll(bytes);
     for (final f in S40Codec.parse(_rx)) {
       _frames.add(f);
@@ -117,6 +125,7 @@ class BleTransport implements HeadphoneTransport {
     final w = _write;
     if (w == null) throw StateError('No conectado');
     await w.write(bytes, withResponse: false);
+    _log.add('> ${_hex(bytes)}');
   }
 
   @override
@@ -138,6 +147,7 @@ class BleTransport implements HeadphoneTransport {
   void dispose() {
     _link.close();
     _frames.close();
+    _log.close();
   }
 }
 
@@ -154,6 +164,9 @@ bool isS40Advertisement(BleDevice d) {
   final name = d.name ?? '';
   return name.toLowerCase().contains('haylou') || name.contains('S40');
 }
+
+String _hex(List<int> b) =>
+    b.map((x) => x.toRadixString(16).padLeft(2, '0')).join(' ').toUpperCase();
 
 String _label(BleDevice d) {
   final n = d.name;

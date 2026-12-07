@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../domain/models.dart';
 import 's40_codec.dart';
@@ -22,6 +23,13 @@ class FakeTransport implements HeadphoneTransport {
 
   @override
   Stream<LinkState> get linkState => _link.stream;
+
+  final _log = StreamController<String>.broadcast();
+  @override
+  Stream<String> get log => _log.stream;
+
+  @override
+  Future<void> sendRaw(List<int> bytes) => _send(Uint8List.fromList(bytes));
 
   @override
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)}) async* {
@@ -49,7 +57,9 @@ class FakeTransport implements HeadphoneTransport {
     if (failRate > 0 && _rand.nextDouble() < failRate) {
       throw StateError('El dispositivo simulado rechazó el comando');
     }
-    sentFrames.add(bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ').toUpperCase());
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ').toUpperCase();
+    sentFrames.add(hex);
+    _log.add('> $hex');
   }
 
   @override
@@ -68,5 +78,8 @@ class FakeTransport implements HeadphoneTransport {
   }
 
   @override
-  void dispose() => _link.close();
+  void dispose() {
+    _link.close();
+    _log.close();
+  }
 }
