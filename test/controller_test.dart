@@ -55,7 +55,8 @@ void main() {
     await c2.init();
     expect(c2.eqPreset, EqPreset.rock);
     expect(c2.lastDeviceId, 'x');
-    await c2.connect(const DeviceInfo(id: 'x', name: 'x'));
+    // init() reconecta solo a los audífonos guardados y reaplica.
+    expect(c2.link, LinkState.connected);
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(t2.sentFrames, [
       'AA BB CC C0 08 00 04 00 02 04 02 DD EE FF',

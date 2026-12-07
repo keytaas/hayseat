@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../device/ble_transport.dart';
-import '../device/fake_transport.dart';
 import '../domain/models.dart';
 import '../state/headphone_controller.dart';
 import 'diag_page.dart';
@@ -18,7 +16,7 @@ class HomePage extends StatelessWidget {
       builder: (context, _) {
         final c = controller;
         final connected = c.link == LinkState.connected;
-        final simulated = c.transport is FakeTransport;
+        final simulated = c.simulated;
         return Scaffold(
           appBar: AppBar(
             title: const Text('HaySeat'),
@@ -35,7 +33,7 @@ class HomePage extends StatelessWidget {
                 const Text('Simulado'),
                 Switch(
                   value: simulated,
-                  onChanged: (v) => c.useTransport(v ? FakeTransport() : BleTransport()),
+                  onChanged: c.setSimulated,
                 ),
               ]),
             ],
@@ -105,6 +103,14 @@ class HomePage extends StatelessWidget {
                 subtitle: const Text('Vuelve a enviar ANC y EQ cada vez que se conectan los audífonos'),
                 value: c.autoReapply,
                 onChanged: c.setAutoReapply,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Mantener EQ en segundo plano'),
+                subtitle: const Text(
+                    'Reproduce silencio para que la app siga activa y reenvía el EQ al volver a sonar la música. Gasta algo más de batería.'),
+                value: c.keepEqAlive,
+                onChanged: c.setKeepEqAlive,
               ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.tune),

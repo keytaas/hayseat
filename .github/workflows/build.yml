@@ -36,6 +36,8 @@ jobs:
           # Segundo plano BLE: iOS reconecta y despierta la app para reaplicar el EQ.
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $PL || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" $PL || true
+          # Audio silencioso opcional ("Mantener EQ en segundo plano").
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string audio" $PL || true
           # SideStore reescribe este App Group al firmar.
           /usr/libexec/PlistBuddy -c "Add :ALTAppGroups array" $PL || true
           /usr/libexec/PlistBuddy -c "Add :ALTAppGroups:0 string group.com.hayseat.hayseat" $PL || true
