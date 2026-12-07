@@ -20,3 +20,14 @@ Al subir el código a GitHub, el workflow `.github/workflows/build.yml` pasa los
 - `HaySeat-windows`: carpeta con el .exe.
 
 Las carpetas `ios/` y `windows/` las genera el workflow con `flutter create` si no existen.
+
+## Widget, Centro de control y Siri (iOS 18+)
+- **Widget** (pequeño y mediano): botones de ANC / Transparencia / Apagado y 3 presets de EQ (configurables al mantener pulsado el widget).
+- **Centro de control y pantalla bloqueada**: interruptor ANC ↔ Transparencia, botón de ciclo de modo y botón de preset de EQ configurable.
+- **Siri / Atajos**: acciones «Alternar ANC», «Modo ANC» y «Preset EQ».
+- El código Swift está en `ios_extra/`; `ci/add_widget.rb` lo añade al proyecto que genera `flutter create` en la compilación.
+- La app y el widget comparten estado por un App Group (`group.com.hayseat.hayseat`, que SideStore reescribe vía `ALTAppGroups`).
+- Con Apple ID gratis el widget consume un App ID extra en SideStore.
+
+## Presets personalizados
+En el ecualizador personalizado, «Guardar preset» lo guarda con nombre. Aparece con una estrella junto a los de fábrica (mantener pulsado o la ✕ para borrarlo) y en el widget y el Centro de control.

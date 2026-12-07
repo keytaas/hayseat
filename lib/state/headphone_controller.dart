@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../device/headphone_transport.dart';
 import '../domain/models.dart';
 import 'settings_store.dart';
+import 'shared_bridge.dart';
 
 /// Estado de la app. La UI escucha este ChangeNotifier.
 ///
@@ -12,13 +13,15 @@ import 'settings_store.dart';
 /// [autoReapply] está activo, se reenvía cada vez que los audífonos se
 /// reconectan. Es la solución al EQ que "se desconfigura" con la app oficial.
 class HeadphoneController extends ChangeNotifier {
-  HeadphoneController(this._transport, {SettingsStore? store})
-      : _store = store ?? MemorySettingsStore() {
+  HeadphoneController(this._transport, {SettingsStore? store, SharedBridge? shared})
+      : _store = store ?? MemorySettingsStore(),
+        _shared = shared ?? NoopSharedBridge() {
     _listen();
   }
 
   HeadphoneTransport _transport;
   final SettingsStore _store;
+  final SharedBridge _shared;
   StreamSubscription<LinkState>? _sub;
 
   LinkState link = LinkState.disconnected;
@@ -30,7 +33,16 @@ class HeadphoneController extends ChangeNotifier {
   List<EqBand> bands = defaultBands();
   bool autoReapply = true;
   String? lastDeviceId;
+  List<CustomPreset> customPresets = const [];
+
+  /// Preset personalizado activo (null = EQ personalizado sin guardar).
+  String? activeCustomId;
   String? error;
+
+  /// Id común con el widget: "f:<código>" de fábrica, "c:<id>" personalizado.
+  String get activePresetId => eqPreset == EqPreset.custom
+      ? 'c:${activeCustomId ?? ''}'
+      : 'f:${eqPreset.code}';
 
   HeadphoneTransport get transport => _transport;
 
@@ -42,11 +54,91 @@ class HeadphoneController extends ChangeNotifier {
     eqPreset = s.eqPreset;
     autoReapply = s.autoReapply;
     lastDeviceId = s.lastDeviceId;
+    customPresets = s.customPresets;
+    activeCustomId = s.activeCustomId;
     final g = s.bandGains;
-    if (g != null && g.length == bands.length) {
-      bands = [for (var i = 0; i < g.length; i++) bands[i].copyWith(gain: g[i])];
-    }
+    if (g != null) _setGains(g);
+    await pullShared();
+    await _pushShared();
     notifyListeners();
+  }
+
+  void _setGains(List<double> g) {
+    if (g.length != bands.length) return;
+    bands = [for (var i = 0; i < g.length; i++) bands[i].copyWith(gain: g[i])];
+  }
+
+  /// Recoge lo que el widget o el Centro de control cambiaron mientras la
+  /// app estaba cerrada, para que reaplicar al reconectar no lo deshaga.
+  Future<void> pullShared() async {
+    final m = await _shared.pull();
+    var changed = false;
+    final anc = m['ancMode'];
+    if (anc is int) {
+      final mode = AncMode.values.where((a) => a.code == anc);
+      if (mode.isNotEmpty && mode.first != ancMode) {
+        ancMode = mode.first;
+        changed = true;
+      }
+    }
+    final id = m['eqPresetId'];
+    if (id is String && id != activePresetId) {
+      if (id.startsWith('c:')) {
+        final p = customPresets.where((c) => c.id == id.substring(2));
+        if (p.isNotEmpty) {
+          eqPreset = EqPreset.custom;
+          activeCustomId = p.first.id;
+          _setGains(p.first.gains);
+          changed = true;
+        }
+      } else if (id.startsWith('f:')) {
+        final code = int.tryParse(id.substring(2));
+        final p = EqPreset.values.where((e) => e.code == code && e != EqPreset.custom);
+        if (p.isNotEmpty) {
+          eqPreset = p.first;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      await _store.save(_snapshot());
+      notifyListeners();
+    }
+  }
+
+  Future<void> _pushShared() => _shared.push({
+        'ancMode': ancMode.code,
+        'eqPresetId': activePresetId,
+        'customPresets': encodePresets(customPresets),
+        'lastDeviceId': lastDeviceId,
+      });
+
+  /// Guarda las bandas actuales como preset con nombre y lo aplica.
+  Future<void> saveCustomPreset(String name) async {
+    final p = CustomPreset(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name.trim().isEmpty ? 'Mi EQ ${customPresets.length + 1}' : name.trim(),
+      gains: [for (final b in bands) b.gain],
+    );
+    customPresets = [...customPresets, p];
+    activeCustomId = p.id;
+    notifyListeners();
+    await _persist();
+    if (link == LinkState.connected) await setEqPreset(EqPreset.custom, customId: p.id);
+  }
+
+  Future<void> selectCustomPreset(String id) async {
+    final p = customPresets.where((c) => c.id == id);
+    if (p.isEmpty) return;
+    _setGains(p.first.gains);
+    await setEqPreset(EqPreset.custom, customId: id);
+  }
+
+  Future<void> deleteCustomPreset(String id) async {
+    customPresets = [for (final c in customPresets) if (c.id != id) c];
+    if (activeCustomId == id) activeCustomId = null;
+    notifyListeners();
+    await _persist();
   }
 
   void _listen() {
@@ -140,9 +232,11 @@ class HeadphoneController extends ChangeNotifier {
     }
   }
 
-  Future<void> setEqPreset(EqPreset p) async {
+  Future<void> setEqPreset(EqPreset p, {String? customId}) async {
     final prev = eqPreset;
+    final prevCustom = activeCustomId;
     eqPreset = p;
+    if (p == EqPreset.custom) activeCustomId = customId;
     notifyListeners();
     final ok = p == EqPreset.custom
         ? await _run(() => _transport.setCustomEq(bands))
@@ -151,6 +245,7 @@ class HeadphoneController extends ChangeNotifier {
       await _persist();
     } else {
       eqPreset = prev;
+      activeCustomId = prevCustom;
       notifyListeners();
     }
   }
@@ -176,14 +271,21 @@ class HeadphoneController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() => _store.save(SavedSettings(
+  SavedSettings _snapshot() => SavedSettings(
         lastDeviceId: lastDeviceId,
         ancMode: ancMode,
         ancLevel: ancLevel,
         eqPreset: eqPreset,
         bandGains: [for (final b in bands) b.gain],
         autoReapply: autoReapply,
-      ));
+        customPresets: customPresets,
+        activeCustomId: activeCustomId,
+      );
+
+  Future<void> _persist() async {
+    await _store.save(_snapshot());
+    await _pushShared();
+  }
 
   Future<bool> _run(Future<void> Function() f) async {
     try {

@@ -52,15 +52,55 @@ class EqPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                icon: const Icon(Icons.check),
-                label: const Text('Aplicar a los audífonos'),
-                onPressed: c.applyCustomEq,
-              ),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.star_border),
+                    label: const Text('Guardar preset'),
+                    onPressed: () => _savePreset(context, c),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.check),
+                    label: const Text('Aplicar'),
+                    onPressed: c.applyCustomEq,
+                  ),
+                ),
+              ]),
             ]),
           ),
         );
       },
     );
+  }
+}
+
+Future<void> _savePreset(BuildContext context, HeadphoneController c) async {
+  final text = TextEditingController();
+  final name = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Guardar como preset'),
+      content: TextField(
+        controller: text,
+        autofocus: true,
+        maxLength: 20,
+        decoration: const InputDecoration(hintText: 'Nombre, p. ej. «Gym»'),
+        onSubmitted: (v) => Navigator.pop(ctx, v),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, text.text), child: const Text('Guardar')),
+      ],
+    ),
+  );
+  if (name != null) {
+    await c.saveCustomPreset(name);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Preset «${name.trim().isEmpty ? 'Mi EQ' : name.trim()}» guardado')));
+    }
   }
 }

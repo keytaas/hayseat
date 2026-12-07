@@ -3,18 +3,46 @@ import 'package:flutter/material.dart';
 import 'device/fake_transport.dart';
 import 'state/headphone_controller.dart';
 import 'state/settings_store.dart';
+import 'state/shared_bridge.dart';
 import 'ui/home_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final controller = HeadphoneController(FakeTransport(), store: PrefsSettingsStore());
+  final controller = HeadphoneController(
+    FakeTransport(),
+    store: PrefsSettingsStore(),
+    shared: SharedBridge.platform(),
+  );
   await controller.init();
   runApp(HaySeatApp(controller: controller));
 }
 
-class HaySeatApp extends StatelessWidget {
+class HaySeatApp extends StatefulWidget {
   const HaySeatApp({super.key, required this.controller});
   final HeadphoneController controller;
+
+  @override
+  State<HaySeatApp> createState() => _HaySeatAppState();
+}
+
+class _HaySeatAppState extends State<HaySeatApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Lo que cambió el widget mientras la app estaba en segundo plano.
+    if (state == AppLifecycleState.resumed) widget.controller.pullShared();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +52,7 @@ class HaySeatApp extends StatelessWidget {
       theme: ThemeData(colorSchemeSeed: Colors.pink, useMaterial3: true),
       darkTheme: ThemeData(
           colorSchemeSeed: Colors.pink, brightness: Brightness.dark, useMaterial3: true),
-      home: HomePage(controller: controller),
+      home: HomePage(controller: widget.controller),
     );
   }
 }

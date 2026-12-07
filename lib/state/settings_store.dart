@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/models.dart';
@@ -13,6 +15,8 @@ class SavedSettings {
     this.eqPreset = EqPreset.defaultEq,
     this.bandGains,
     this.autoReapply = true,
+    this.customPresets = const [],
+    this.activeCustomId,
   });
 
   final String? lastDeviceId;
@@ -21,6 +25,8 @@ class SavedSettings {
   final EqPreset eqPreset;
   final List<double>? bandGains;
   final bool autoReapply;
+  final List<CustomPreset> customPresets;
+  final String? activeCustomId;
 }
 
 abstract class SettingsStore {
@@ -54,6 +60,8 @@ class PrefsSettingsStore implements SettingsStore {
       eqPreset: byName(EqPreset.values, 'eqPreset', EqPreset.defaultEq),
       bandGains: p.getStringList('${_k}bandGains')?.map(double.parse).toList(),
       autoReapply: p.getBool('${_k}autoReapply') ?? true,
+      customPresets: _decodePresets(p.getString('${_k}customPresets')),
+      activeCustomId: p.getString('${_k}activeCustomId'),
     );
   }
 
@@ -68,5 +76,25 @@ class PrefsSettingsStore implements SettingsStore {
       await p.setStringList('${_k}bandGains', s.bandGains!.map((g) => '$g').toList());
     }
     await p.setBool('${_k}autoReapply', s.autoReapply);
+    await p.setString('${_k}customPresets', encodePresets(s.customPresets));
+    if (s.activeCustomId == null) {
+      await p.remove('${_k}activeCustomId');
+    } else {
+      await p.setString('${_k}activeCustomId', s.activeCustomId!);
+    }
+  }
+
+  static List<CustomPreset> _decodePresets(String? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return [
+        for (final e in jsonDecode(raw) as List) CustomPreset.fromJson(e as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 }
+
+String encodePresets(List<CustomPreset> presets) =>
+    jsonEncode([for (final p in presets) p.toJson()]);

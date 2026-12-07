@@ -18,7 +18,8 @@ jobs:
       - run: flutter test
 
   ios-unsigned:
-    # IPA sin firmar: SideStore la firma con su Apple ID al instalarla.
+    # IPA sin firmar (con firma ad-hoc para conservar los entitlements del
+    # App Group): SideStore la firma con su Apple ID al instalarla.
     needs: test
     runs-on: macos-latest
     steps:
@@ -27,19 +28,35 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generar carpeta ios si no existe
+      - name: Generar proyecto iOS
         run: |
-          if [ ! -d ios ]; then flutter create --platforms=ios --org com.hayseat .; fi
-          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'HaySeat usa Bluetooth para controlar tus audífonos Haylou.'" ios/Runner/Info.plist || true
+          flutter create --platforms=ios --org com.hayseat .
+          PL=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'HaySeat usa Bluetooth para controlar tus audífonos Haylou.'" $PL || true
           # Segundo plano BLE: iOS reconecta y despierta la app para reaplicar el EQ.
-          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" ios/Runner/Info.plist || true
-          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" ios/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $PL || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" $PL || true
+          # SideStore reescribe este App Group al firmar.
+          /usr/libexec/PlistBuddy -c "Add :ALTAppGroups array" $PL || true
+          /usr/libexec/PlistBuddy -c "Add :ALTAppGroups:0 string group.com.hayseat.hayseat" $PL || true
+      - name: Añadir widget, controles y atajos
+        run: |
+          cp -R ios_extra/HaySeatWidget ios/HaySeatWidget
+          cp ios_extra/Runner/* ios/Runner/
+          sed -i '' "s/^# platform :ios.*/platform :ios, '18.0'/" ios/Podfile
+          ruby -e "require 'xcodeproj'" 2>/dev/null || sudo gem install xcodeproj
+          ruby ci/add_widget.rb
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
       - name: Empaquetar IPA
         run: |
           mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          APP=Payload/Runner.app
+          for f in "$APP"/Frameworks/*; do codesign -f -s - "$f"; done
+          codesign -f -s - --entitlements ios/HaySeatWidget/HaySeatWidget.entitlements "$APP/PlugIns/HaySeatWidget.appex"
+          codesign -f -s - --entitlements ios/Runner/Runner.entitlements "$APP"
+          ls "$APP/PlugIns"
           zip -qr HaySeat-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
