@@ -63,3 +63,19 @@ class DeviceInfo {
 }
 
 enum LinkState { disconnected, connecting, connected }
+
+/// EQ personalizado guardado con nombre por el usuario.
+class CustomPreset {
+  const CustomPreset({required this.id, required this.name, required this.gains});
+  final String id;
+  final String name;
+  final List<double> gains;
+
+  Map<String, Object> toJson() => {'id': id, 'name': name, 'gains': gains};
+
+  factory CustomPreset.fromJson(Map<String, dynamic> j) => CustomPreset(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        gains: [for (final g in j['gains'] as List) (g as num).toDouble()],
+      );
+}

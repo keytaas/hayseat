@@ -78,6 +78,14 @@ class HomePage extends StatelessWidget {
                       selected: c.eqPreset == p,
                       onSelected: connected ? (_) => c.setEqPreset(p) : null,
                     ),
+                  for (final cp in c.customPresets)
+                    InputChip(
+                      avatar: const Icon(Icons.star, size: 18),
+                      label: Text(cp.name),
+                      selected: c.eqPreset == EqPreset.custom && c.activeCustomId == cp.id,
+                      onSelected: connected ? (_) => c.selectCustomPreset(cp.id) : null,
+                      onDeleted: () => _confirmDelete(context, c, cp),
+                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -91,7 +99,7 @@ class HomePage extends StatelessWidget {
               ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.tune),
-                label: Text(c.eqPreset == EqPreset.custom
+                label: Text(c.eqPreset == EqPreset.custom && c.activeCustomId == null
                     ? 'Personalizado (activo)'
                     : 'Ecualizador personalizado'),
                 onPressed: connected
@@ -105,6 +113,21 @@ class HomePage extends StatelessWidget {
       },
     );
   }
+}
+
+Future<void> _confirmDelete(
+    BuildContext context, HeadphoneController c, CustomPreset p) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('¿Borrar «${p.name}»?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Borrar')),
+      ],
+    ),
+  );
+  if (ok == true) await c.deleteCustomPreset(p.id);
 }
 
 class _ConnectionCard extends StatelessWidget {

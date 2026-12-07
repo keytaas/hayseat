@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   universal_ble: ^3.4.0
   shared_preferences: ^2.3.0
+  hayseat_shared:
+    path: packages/hayseat_shared
 
 dev_dependencies:
   flutter_test:
