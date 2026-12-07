@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Comparte el estado con el widget y los controles de iOS (App Group).
+/// Comparte el estado con el widget de iOS y gestiona "mantener EQ".
 class HaySeatShared {
   static const _channel = MethodChannel('hayseat/shared');
 
@@ -13,5 +13,15 @@ class HaySeatShared {
   static Future<Map<String, Object?>> pull() async {
     final r = await _channel.invokeMapMethod<String, Object?>('pull');
     return r ?? const {};
+  }
+
+  /// Activa el audio silencioso que mantiene viva la app en segundo plano.
+  static Future<void> setKeepAlive(bool on) => _channel.invokeMethod<void>('setKeepAlive', on);
+
+  /// Se llama cuando otra app empieza a reproducir audio.
+  static void onAudioStarted(void Function() handler) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'audioStarted') handler();
+    });
   }
 }

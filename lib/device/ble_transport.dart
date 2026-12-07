@@ -84,23 +84,86 @@ class BleTransport implements HeadphoneTransport {
   Future<void> connect(DeviceInfo info) async {
     // Si no viene del escaneo (p. ej. reconexión con el id guardado).
     final device = _found[info.id] ?? BleDevice(deviceId: info.id, name: info.name);
+    await _connSub?.cancel();
+    await _notifySub?.cancel();
+    _write = null;
     _link.add(LinkState.connecting);
     _device = device;
-    _connSub = device.connectionStream.listen((c) {
-      _link.add(c ? LinkState.connected : LinkState.disconnected);
+    // Solo se avisa "conectado" cuando ya se puede escribir en CF05; antes se
+    // avisaba al abrir el enlace y el reenvío del EQ fallaba en silencio.
+    _connSub = device.connectionStream.listen((c) async {
+      if (!c) {
+        _write = null;
+        _link.add(LinkState.disconnected);
+        return;
+      }
+      try {
+        await _setup(device);
+        _link.add(LinkState.connected);
+      } catch (_) {
+        _link.add(LinkState.disconnected);
+      }
     });
     // autoConnect + modo bluetooth-central: iOS reconecta y despierta la app
     // en segundo plano, y así se pueden reaplicar los ajustes guardados.
     await device.connect(autoConnect: true);
-    await device.discoverServices();
-    _write = await device.getCharacteristic(channel.write, service: channel.service);
-    // CF06 no responde a estas tramas (verificado): suscripción opcional,
-    // solo para depurar. Si falla, el control sigue funcionando.
+    await _setup(device);
+    _link.add(LinkState.connected);
+  }
+
+  Future<void>? _setupFuture;
+
+  /// Descubre servicios y prepara CF05 (también tras cada reconexión).
+  Future<void> _setup(BleDevice device) {
+    return _setupFuture ??= () async {
+      try {
+        await device.discoverServices();
+        _write = await device.getCharacteristic(channel.write, service: channel.service);
+        // CF06 no responde a estas tramas (verificado): suscripción opcional,
+        // solo para depurar. Si falla, el control sigue funcionando.
+        try {
+          await _notifySub?.cancel();
+          final notify = await device.getCharacteristic(channel.notify, service: channel.service);
+          _notifySub = notify.onValueReceived.listen(_onData);
+          await notify.notifications.subscribe();
+        } catch (_) {}
+      } finally {
+        _setupFuture = null;
+      }
+    }();
+  }
+
+  @override
+  Future<void> reconnect(String id) async {
+    BleDevice? found;
+    // 1) Audífonos ya conectados al iPhone (no se anuncian mientras tanto).
     try {
-      final notify = await device.getCharacteristic(channel.notify, service: channel.service);
-      _notifySub = notify.onValueReceived.listen(_onData);
-      await notify.notifications.subscribe();
+      final sys = await UniversalBle.getSystemDevices(withServices: [channel.service]);
+      for (final d in sys) {
+        if (d.deviceId == id) found = d;
+      }
+      if (found == null && sys.isNotEmpty) found = sys.first;
     } catch (_) {}
+    // 2) Escaneo corto por su anuncio de fabricante.
+    if (found == null) {
+      try {
+        UniversalBle.startScan(
+          scanFilter: ScanFilter(
+            withManufacturerData: [ManufacturerDataFilter(companyIdentifier: kS40CompanyId)],
+          ),
+        );
+        found = await UniversalBle.scanStream
+            .firstWhere(isS40Advertisement)
+            .timeout(const Duration(seconds: 6));
+      } catch (_) {
+      } finally {
+        await UniversalBle.stopScan();
+      }
+    }
+    // 3) Último recurso: el id guardado tal cual.
+    found ??= BleDevice(deviceId: id, name: 'Haylou S40');
+    _found[found.deviceId] = found;
+    await connect(DeviceInfo(id: found.deviceId, name: _label(found)));
   }
 
   void _onData(Uint8List bytes) {

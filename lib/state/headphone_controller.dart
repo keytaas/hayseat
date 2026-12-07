@@ -13,7 +13,8 @@ import 'shared_bridge.dart';
 /// [autoReapply] está activo, se reenvía cada vez que los audífonos se
 /// reconectan. Es la solución al EQ que "se desconfigura" con la app oficial.
 class HeadphoneController extends ChangeNotifier {
-  HeadphoneController(this._transport, {SettingsStore? store, SharedBridge? shared})
+  HeadphoneController(this._transport,
+      {SettingsStore? store, SharedBridge? shared, this.transportFactory})
       : _store = store ?? MemorySettingsStore(),
         _shared = shared ?? NoopSharedBridge() {
     _listen();
@@ -22,6 +23,14 @@ class HeadphoneController extends ChangeNotifier {
   HeadphoneTransport _transport;
   final SettingsStore _store;
   final SharedBridge _shared;
+
+  /// Crea el transporte real o el simulado (si es null no se cambia).
+  final HeadphoneTransport Function(bool simulated)? transportFactory;
+  Timer? _eqTimer;
+
+  /// Cada cuánto se reenvía el EQ mientras hay conexión, por si el
+  /// audífono lo pierde (p. ej. al pausar la música).
+  static const eqRefresh = Duration(minutes: 2);
   StreamSubscription<LinkState>? _sub;
 
   LinkState link = LinkState.disconnected;
@@ -37,6 +46,8 @@ class HeadphoneController extends ChangeNotifier {
 
   /// Preset personalizado activo (null = EQ personalizado sin guardar).
   String? activeCustomId;
+  bool simulated = false;
+  bool keepEqAlive = true;
   String? error;
 
   /// Id común con el widget: "f:<código>" de fábrica, "c:<id>" personalizado.
@@ -56,11 +67,67 @@ class HeadphoneController extends ChangeNotifier {
     lastDeviceId = s.lastDeviceId;
     customPresets = s.customPresets;
     activeCustomId = s.activeCustomId;
+    simulated = s.simulated;
+    keepEqAlive = s.keepEqAlive;
     final g = s.bandGains;
     if (g != null) _setGains(g);
     await pullShared();
     await _pushShared();
+    final f = transportFactory;
+    if (f != null) await useTransport(f(simulated));
+    _shared.onAudioStarted(reapplyEq);
+    await _shared.setKeepAlive(keepEqAlive);
     notifyListeners();
+    await autoConnect();
+  }
+
+  /// Reconecta a los audífonos guardados, sin buscar a mano.
+  Future<void> autoConnect() async {
+    final id = lastDeviceId;
+    if (id == null || link != LinkState.disconnected) return;
+    try {
+      await _transport.reconnect(id);
+    } catch (_) {
+      // Sin audífonos cerca: no es un error para mostrar.
+    }
+  }
+
+  /// Al volver a la app: recoger cambios del widget, reconectar y reenviar EQ.
+  Future<void> onResume() async {
+    await pullShared();
+    if (link == LinkState.disconnected) {
+      await autoConnect();
+    } else {
+      await reapplyEq();
+    }
+  }
+
+  Future<void> setSimulated(bool v) async {
+    simulated = v;
+    final f = transportFactory;
+    if (f != null) await useTransport(f(v));
+    notifyListeners();
+    await _persist();
+    await autoConnect();
+  }
+
+  Future<void> setKeepEqAlive(bool v) async {
+    keepEqAlive = v;
+    notifyListeners();
+    await _shared.setKeepAlive(v);
+    await _persist();
+  }
+
+  /// Reenvía solo el EQ (sin ANC, que hace sonar un aviso).
+  Future<void> reapplyEq() async {
+    if (link != LinkState.connected) return;
+    try {
+      if (eqPreset == EqPreset.custom) {
+        await _transport.setCustomEq(bands);
+      } else {
+        await _transport.setEqPreset(eqPreset);
+      }
+    } catch (_) {}
   }
 
   void _setGains(List<double> g) {
@@ -146,8 +213,12 @@ class HeadphoneController extends ChangeNotifier {
       final wasConnected = link == LinkState.connected;
       link = s;
       notifyListeners();
-      if (s == LinkState.connected && !wasConnected && autoReapply) {
-        reapplyAll();
+      if (s == LinkState.connected && !wasConnected) {
+        if (autoReapply) reapplyAll();
+        _eqTimer?.cancel();
+        if (autoReapply) _eqTimer = Timer.periodic(eqRefresh, (_) => reapplyEq());
+      } else if (s != LinkState.connected) {
+        _eqTimer?.cancel();
       }
     });
   }
@@ -280,6 +351,8 @@ class HeadphoneController extends ChangeNotifier {
         autoReapply: autoReapply,
         customPresets: customPresets,
         activeCustomId: activeCustomId,
+        simulated: simulated,
+        keepEqAlive: keepEqAlive,
       );
 
   Future<void> _persist() async {
@@ -301,6 +374,7 @@ class HeadphoneController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _eqTimer?.cancel();
     _sub?.cancel();
     _transport.dispose();
     super.dispose();

@@ -10,6 +10,9 @@ abstract class HeadphoneTransport {
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)});
 
   Future<void> connect(DeviceInfo device);
+
+  /// Reconecta a los audífonos guardados (sin que el usuario busque).
+  Future<void> reconnect(String id);
   Future<void> disconnect();
 
   Future<void> setAncMode(AncMode mode);

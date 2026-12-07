@@ -46,6 +46,15 @@ class FakeTransport implements HeadphoneTransport {
   }
 
   @override
+  Future<void> reconnect(String id) => connect(DeviceInfo(id: id, name: 'Haylou S40 (simulado)'));
+
+  /// Simula que el enlace se cae (para tests).
+  void dropLink() {
+    _connected = false;
+    _link.add(LinkState.disconnected);
+  }
+
+  @override
   Future<void> disconnect() async {
     _connected = false;
     _link.add(LinkState.disconnected);
