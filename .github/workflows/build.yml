@@ -3,8 +3,10 @@ name: Build
 on:
   push:
   workflow_dispatch:
+  release:
+    types: [published]
 
-# Al empujar una etiqueta v* (p. ej. v0.2.0) se publica una Release con el APK y la IPA.
+# Al publicar una Release (o empujar una etiqueta v*) se le adjuntan el APK y la IPA.
 permissions:
   contents: write
 
@@ -145,6 +147,7 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
           files: |
             dist/HigSet-40.apk
             dist/HigSet-40-unsigned.ipa
