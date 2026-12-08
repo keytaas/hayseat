@@ -29,6 +29,14 @@ class HeadphoneController extends ChangeNotifier {
   /// audífono lo pierde (p. ej. al pausar la música).
   static const eqRefresh = Duration(minutes: 2);
   StreamSubscription<LinkState>? _sub;
+  StreamSubscription<int>? _batSub;
+  Timer? _batteryTimer;
+
+  /// Cada cuánto se vuelve a pedir la batería.
+  static const batteryRefresh = Duration(minutes: 5);
+
+  /// Batería de los audífonos (0-100); null si no se conoce.
+  int? battery;
 
   LinkState link = LinkState.disconnected;
   List<DeviceInfo> devices = const [];
@@ -207,9 +215,23 @@ class HeadphoneController extends ChangeNotifier {
         if (autoReapply) reapplyAll();
         _eqTimer?.cancel();
         if (autoReapply) _eqTimer = Timer.periodic(eqRefresh, (_) => reapplyEq());
+        _transport.requestBattery();
+        _batteryTimer?.cancel();
+        _batteryTimer = Timer.periodic(batteryRefresh, (_) => _transport.requestBattery());
       } else if (s != LinkState.connected) {
         _eqTimer?.cancel();
+        _batteryTimer?.cancel();
+        if (battery != null) {
+          battery = null;
+          notifyListeners();
+        }
       }
+    });
+    _batSub = _transport.battery.listen((b) {
+      if (b == battery) return;
+      battery = b;
+      notifyListeners();
+      _shared.push({'battery': b, 'batteryAt': DateTime.now().millisecondsSinceEpoch ~/ 1000});
     });
   }
 
@@ -368,7 +390,9 @@ class HeadphoneController extends ChangeNotifier {
   @override
   void dispose() {
     _eqTimer?.cancel();
+    _batteryTimer?.cancel();
     _sub?.cancel();
+    _batSub?.cancel();
     _transport.dispose();
     super.dispose();
   }

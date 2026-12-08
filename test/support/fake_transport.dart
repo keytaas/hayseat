@@ -23,6 +23,20 @@ class FakeTransport implements HeadphoneTransport {
   @override
   Stream<LinkState> get linkState => _link.stream;
 
+  final _battery = StreamController<int>.broadcast();
+  @override
+  Stream<int> get battery => _battery.stream;
+
+  /// Batería que "informa" el audífono simulado (null = no responde).
+  int? batteryLevel;
+
+  @override
+  Future<void> requestBattery() async {
+    final b = batteryLevel;
+    if (!_connected) return;
+    if (b != null) _battery.add(b);
+  }
+
   @override
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)}) async* {
     await Future<void>.delayed(latency);
@@ -85,5 +99,6 @@ class FakeTransport implements HeadphoneTransport {
   @override
   void dispose() {
     _link.close();
+    _battery.close();
   }
 }

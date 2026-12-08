@@ -109,6 +109,15 @@ enum SharedState {
 
   static var lastDeviceId: String? { defaults.string(forKey: "lastDeviceId") }
 
+  /// Última batería que leyó la app (0-100) y cuándo; nil si no se conoce
+  /// o si tiene más de 12 horas.
+  static var battery: Int? {
+    guard let v = defaults.object(forKey: "battery") as? Int else { return nil }
+    let at = defaults.double(forKey: "batteryAt")
+    if at > 0, Date().timeIntervalSince1970 - at > 12 * 3600 { return nil }
+    return v
+  }
+
   static var customPresets: [CustomPresetDTO] {
     guard let raw = defaults.string(forKey: "customPresets"),
           let data = raw.data(using: .utf8),

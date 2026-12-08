@@ -9,9 +9,16 @@ import 's40_art.dart';
 /// Portada animada: los audífonos en el centro y ondas que muestran el modo
 /// (hacia dentro = ANC, hacia fuera = transparencia, etc.).
 class HeroHeader extends StatefulWidget {
-  const HeroHeader(
-      {super.key, required this.link, required this.mode, this.wind = false, this.trailing});
+  const HeroHeader({
+    super.key,
+    required this.link,
+    required this.mode,
+    this.wind = false,
+    this.battery,
+    this.trailing,
+  });
   final LinkState link;
+  final int? battery;
   final bool wind;
   final AncMode mode;
   final Widget? trailing;
@@ -125,6 +132,23 @@ class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateM
           ),
         ),
         Positioned(
+          top: 14,
+          right: 14,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            transitionBuilder: (w, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, -0.4), end: Offset.zero).animate(a),
+                child: w,
+              ),
+            ),
+            child: connected && widget.battery != null
+                ? BatteryPill(key: const ValueKey('battery'), level: widget.battery!)
+                : const SizedBox.shrink(),
+          ),
+        ),
+        Positioned(
           left: 20,
           right: 20,
           bottom: 18,
@@ -161,6 +185,52 @@ class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateM
             ),
             if (widget.trailing != null) widget.trailing!,
           ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Batería de los audífonos: icono que se llena según el nivel y porcentaje.
+class BatteryPill extends StatelessWidget {
+  const BatteryPill({super.key, required this.level});
+  final int level;
+
+  static IconData iconFor(int l) {
+    if (l >= 95) return Icons.battery_full_rounded;
+    const bars = [
+      Icons.battery_0_bar_rounded,
+      Icons.battery_1_bar_rounded,
+      Icons.battery_2_bar_rounded,
+      Icons.battery_3_bar_rounded,
+      Icons.battery_4_bar_rounded,
+      Icons.battery_5_bar_rounded,
+      Icons.battery_6_bar_rounded,
+    ];
+    return bars[(l / 100 * 6).round().clamp(0, 6)];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final low = level <= 15;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
+      decoration: BoxDecoration(
+        color: low
+            ? const Color(0xFFEF4444).withValues(alpha: 0.85)
+            : Colors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        RotatedBox(quarterTurns: 1, child: Icon(iconFor(level), size: 18, color: Colors.white)),
+        const SizedBox(width: 4),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: level.toDouble()),
+          duration: const Duration(milliseconds: 600),
+          builder: (_, v, __) => Text('${v.round()} %',
+              style:
+                  const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
         ),
       ]),
     );

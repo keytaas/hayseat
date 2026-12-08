@@ -54,6 +54,7 @@ class HomePage extends StatelessWidget {
                     link: c.link,
                     mode: c.ancMode,
                     wind: c.windNoise,
+                    battery: c.battery,
                     trailing: _HeroAction(controller: c),
                   ),
                 ),
