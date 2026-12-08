@@ -58,7 +58,7 @@ struct HaySeatWidgetView: View {
 
   private var small: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Label("HaySeat", systemImage: "headphones").font(.caption).foregroundStyle(.secondary)
+      Label("HigSet-40", systemImage: "headphones").font(.caption).foregroundStyle(.secondary)
       Text(entry.anc.label).font(.title3.bold()).minimumScaleFactor(0.6).lineLimit(1)
       Spacer(minLength: 0)
       Button(intent: CycleAncIntent()) {
@@ -102,7 +102,7 @@ struct HaySeatWidget: Widget {
     AppIntentConfiguration(kind: "HaySeatWidget", intent: WidgetConfigIntent.self, provider: HaySeatProvider()) {
       HaySeatWidgetView(entry: $0)
     }
-    .configurationDisplayName("HaySeat")
+    .configurationDisplayName("HigSet-40")
     .description("Cambia el ANC y el ecualizador de tus Haylou S40.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }

@@ -48,7 +48,7 @@ class _HaySeatAppState extends State<HaySeatApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'HaySeat',
+      title: 'HigSet-40',
       debugShowCheckedModeBanner: false,
       // Claro u oscuro según el sistema.
       themeMode: ThemeMode.system,

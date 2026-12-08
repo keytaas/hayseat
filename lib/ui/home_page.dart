@@ -44,7 +44,7 @@ class HomePage extends StatelessWidget {
                   index: 0,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 14, left: 4),
-                    child: Text('HaySeat',
+                    child: Text('HigSet-40',
                         style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
                   ),
                 ),
