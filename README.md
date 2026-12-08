@@ -8,7 +8,7 @@ An **iPhone** and **Android** (and Windows) app that controls noise cancelling a
 
 ## Features
 - **Noise control**: Off, ANC, Ambient (transparency) and Adaptive, with ANC strength (low, medium, high) and a **Wind noise** toggle.
-- **Equalizer**: the S40's built-in presets plus a 5-band custom EQ you edit by dragging the curve. Custom EQs can be saved with a name.
+- **Equalizer**: the S40's built-in presets plus a 10-band custom EQ (31 Hz–16 kHz, ±12 dB, like the official app) you edit by dragging the curve. The EQ is re-sent automatically after changing the ANC mode. Custom EQs can be saved with a name.
 - **Your EQ sticks**: settings are stored on the phone and re-sent on reconnect, when music starts playing again and every 2 minutes. Optionally the app can stay alive in the background.
 - **Battery**: the headphones' battery level on the main screen and in the widget (if the headphones report it).
 - **iOS 18+**: home-screen widget, Control Center and Lock Screen controls, and Siri shortcuts.

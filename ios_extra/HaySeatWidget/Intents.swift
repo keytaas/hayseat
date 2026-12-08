@@ -43,20 +43,24 @@ struct EqPresetQuery: EntityQuery {
 
 enum HaySeatActions {
   static func setAnc(_ m: AncModeValue) async throws {
-    try await S40Link().send([S40Frames.ancMode(m)])
+    // El S40 quita el EQ al cambiar de modo ANC: se reenvía el EQ actual.
+    try await S40Link().send([S40Frames.ancMode(m)] + eqFrames(id: SharedState.eqPresetId))
     SharedState.ancMode = m
     reload()
   }
 
-  static func setPreset(id: String) async throws {
-    guard let p = SharedState.allPresets.first(where: { $0.id == id }) else {
-      throw S40Error.unknownPreset
-    }
+  static func eqFrames(id: String) -> [Data] {
+    guard let p = SharedState.allPresets.first(where: { $0.id == id }) else { return [] }
     if let gains = p.gains {
-      try await S40Link().send([S40Frames.customEq(gains: gains, sn: 0), S40Frames.eqPreset(0xF0, sn: 1)])
-    } else {
-      try await S40Link().send([S40Frames.eqPreset(p.code)])
+      return [S40Frames.customEq(gains: gains, sn: 0), S40Frames.eqPreset(0xF0, sn: 1)]
     }
+    return [S40Frames.eqPreset(p.code, sn: 1)]
+  }
+
+  static func setPreset(id: String) async throws {
+    let frames = eqFrames(id: id)
+    if frames.isEmpty { throw S40Error.unknownPreset }
+    try await S40Link().send(frames)
     SharedState.eqPresetId = id
     reload()
   }

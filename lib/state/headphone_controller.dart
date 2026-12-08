@@ -71,12 +71,15 @@ class HeadphoneController extends ChangeNotifier {
     eqPreset = s.eqPreset;
     autoReapply = s.autoReapply;
     lastDeviceId = s.lastDeviceId;
-    customPresets = s.customPresets;
+    customPresets = [
+      for (final p in s.customPresets)
+        CustomPreset(id: p.id, name: p.name, gains: migrateGains(p.gains)),
+    ];
     activeCustomId = s.activeCustomId;
     keepEqAlive = s.keepEqAlive;
     windNoise = s.windNoise;
     final g = s.bandGains;
-    if (g != null) _setGains(g);
+    if (g != null) _setGains(migrateGains(g));
     await pullShared();
     await _pushShared();
     _shared.onAudioStarted(reapplyEq);
@@ -111,6 +114,15 @@ class HeadphoneController extends ChangeNotifier {
     notifyListeners();
     await _shared.setKeepAlive(v);
     await _persist();
+  }
+
+  /// Pausa breve tras un cambio de ANC antes de reenviar el EQ, para que el
+  /// audífono termine de cambiar de modo.
+  static Duration ancSettle = const Duration(milliseconds: 400);
+
+  Future<void> _reapplyEqAfterAnc() async {
+    await Future<void>.delayed(ancSettle);
+    await reapplyEq();
   }
 
   /// Reenvía solo el EQ (sin ANC, que hace sonar un aviso).
@@ -289,6 +301,8 @@ class HeadphoneController extends ChangeNotifier {
       if (m == AncMode.anc && windNoise) await _transport.setWindNoise(true);
     })) {
       await _persist();
+      // Cambiar el modo ANC hace que el S40 quite el EQ: se vuelve a enviar.
+      await _reapplyEqAfterAnc();
     } else {
       ancMode = prev;
       notifyListeners();
@@ -301,6 +315,7 @@ class HeadphoneController extends ChangeNotifier {
     notifyListeners();
     if (await _run(() => _transport.setWindNoise(v))) {
       await _persist();
+      await _reapplyEqAfterAnc();
     } else {
       windNoise = prev;
       notifyListeners();

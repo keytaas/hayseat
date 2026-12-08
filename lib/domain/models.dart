@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Modos ANC del S40 (atributo 0x04 de SET_DEVICE_INFO). El antiviento no es
 /// un modo: es un interruptor aparte (atributo 0x0C) que actúa sobre el ANC.
 enum AncMode {
@@ -44,13 +46,44 @@ enum EqPreset {
 class EqBand {
   const EqBand({required this.frequency, this.gain = 0, this.q = 1.0});
   final int frequency; // Hz
-  final double gain; // dB, -6..+6
+  final double gain; // dB, -kEqMaxGain..+kEqMaxGain
   final double q;
 
   EqBand copyWith({double? gain}) => EqBand(frequency: frequency, gain: gain ?? this.gain, q: q);
 }
 
-const List<int> kDefaultBandFrequencies = [60, 250, 1000, 4000, 12000];
+/// Bandas del EQ personalizado: las mismas 10 que usa la app oficial.
+const List<int> kDefaultBandFrequencies = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+
+/// Ganancia máxima por banda (dB), como en la app oficial.
+const double kEqMaxGain = 12;
+
+/// Bandas de las versiones anteriores (5 bandas, ±6 dB).
+const List<int> kLegacyBandFrequencies = [60, 250, 1000, 4000, 12000];
+
+/// Adapta ganancias guardadas con 5 bandas a las 10 actuales, interpolando
+/// en escala logarítmica de frecuencia.
+List<double> migrateGains(List<double> g) {
+  if (g.length == kDefaultBandFrequencies.length) return g;
+  if (g.length != kLegacyBandFrequencies.length)
+    return [for (final _ in kDefaultBandFrequencies) 0];
+  double lg(num f) => math.log(f) / math.ln2;
+  final xs = [for (final f in kLegacyBandFrequencies) lg(f)];
+  return [
+    for (final f in kDefaultBandFrequencies)
+      () {
+        final x = lg(f);
+        if (x <= xs.first) return g.first;
+        if (x >= xs.last) return g.last;
+        var i = 0;
+        while (xs[i + 1] < x) {
+          i++;
+        }
+        final t = (x - xs[i]) / (xs[i + 1] - xs[i]);
+        return ((g[i] + (g[i + 1] - g[i]) * t) * 2).roundToDouble() / 2;
+      }(),
+  ];
+}
 
 List<EqBand> defaultBands() => [for (final f in kDefaultBandFrequencies) EqBand(frequency: f)];
 
