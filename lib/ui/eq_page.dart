@@ -28,7 +28,7 @@ class EqPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Arrastre cada punto hacia arriba o abajo (−6 a +6 dB).',
+                Text('Arrastre cada punto hacia arriba o abajo (−12 a +12 dB).',
                     style: Theme.of(context)
                         .textTheme
                         .bodyMedium

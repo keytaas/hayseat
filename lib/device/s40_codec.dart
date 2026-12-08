@@ -84,11 +84,12 @@ class S40Codec {
   static Uint8List getConfig(int cfgId, {int sn = 0}) =>
       frame(cmdGetDeviceConfig, [(cfgId >> 8) & 0xFF, cfgId & 0xFF], sn: sn);
 
-  /// Texto del EQ personalizado: "ganL,ganR,N,tipo,gan,frec,Q,...," repetido
-  /// en dos líneas. [SUPOSICIÓN] ganancias globales 0 y todas las bandas tipo
-  /// 1 (peak); formato numérico sin verificar en el dispositivo.
+  /// Texto del EQ personalizado, igual que lo arma la app oficial:
+  /// "ganL,ganR,N,tipo,gan,frec,Q,...," repetido en dos líneas, con números
+  /// en formato 0.0. Tipo 1 = filtro de pico. La app oficial usa 10 bandas
+  /// (31 Hz-16 kHz, Q 1.0) y ±12 dB.
   static String customEqText(List<EqBand> bands) {
-    final b = StringBuffer('0,0,${bands.length},');
+    final b = StringBuffer('0.0,0.0,${bands.length},');
     for (final band in bands) {
       b.write('1,${_num(band.gain)},${band.frequency},${_num(band.q)},');
     }
@@ -103,8 +104,7 @@ class S40Codec {
         sn: sn);
   }
 
-  static String _num(double v) =>
-      v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+  static String _num(double v) => v.toStringAsFixed(1);
 
   /// Extrae las tramas completas de un buffer de entrada. Devuelve las tramas
   /// y deja en [buffer] los bytes sobrantes.

@@ -17,7 +17,9 @@ void main() {
 
     await c.setAncMode(AncMode.anc);
     expect(c.ancMode, AncMode.anc);
-    expect(t.sentFrames.last, 'AA BB CC C0 08 00 04 00 02 04 01 DD EE FF');
+    // Primero el modo ANC y después se reenvía el EQ (el S40 lo quita al cambiar de modo).
+    expect(t.sentFrames[t.sentFrames.length - 2], 'AA BB CC C0 08 00 04 00 02 04 01 DD EE FF');
+    expect(t.sentFrames.last, endsWith('00 07 00 DD EE FF'));
   });
 
   test('si el comando falla, vuelve al estado anterior', () async {
@@ -73,7 +75,8 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await c.setAncMode(AncMode.anc);
     await c.setWindNoise(true);
-    expect(t.sentFrames.last, endsWith('02 0C 01 DD EE FF'));
+    expect(t.sentFrames[t.sentFrames.length - 2], endsWith('02 0C 01 DD EE FF'));
+    expect(t.sentFrames.last, endsWith('00 07 00 DD EE FF'));
     expect(store.value.windNoise, isTrue);
     t.sentFrames.clear();
     await c.reapplyAll();

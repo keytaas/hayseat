@@ -5,19 +5,19 @@ import 'package:flutter/services.dart';
 
 import '../../domain/models.dart';
 
-const double kEqMax = 6;
+const double kEqMax = kEqMaxGain;
 
-/// Forma aproximada de cada preset de fábrica (5 bandas), solo para dibujarlo.
+/// Forma aproximada de cada preset de fábrica, solo para dibujarlo.
 const Map<EqPreset, List<double>> kPresetShapes = {
   EqPreset.defaultEq: [0, 0, 0, 0, 0],
-  EqPreset.vocal: [-2, 0, 3, 3, 1],
-  EqPreset.rock: [4, 1, -1, 2, 4],
-  EqPreset.classical: [2, 0, -1, 1, 3],
-  EqPreset.pop: [-1, 2, 3, 1, -1],
-  EqPreset.bass: [5, 3, 0, 0, 0],
-  EqPreset.subwoofer: [6, 2, -1, 0, 0],
-  EqPreset.soft: [1, 1, 0, -2, -3],
-  EqPreset.outdoor: [3, 1, 1, 3, 2],
+  EqPreset.vocal: [-4, 0, 6, 6, 2],
+  EqPreset.rock: [8, 2, -2, 4, 8],
+  EqPreset.classical: [4, 0, -2, 2, 6],
+  EqPreset.pop: [-2, 4, 6, 2, -2],
+  EqPreset.bass: [10, 6, 0, 0, 0],
+  EqPreset.subwoofer: [12, 4, -2, 0, 0],
+  EqPreset.soft: [2, 2, 0, -4, -6],
+  EqPreset.outdoor: [6, 2, 2, 6, 4],
 };
 
 String freqLabel(int hz) => hz >= 1000 ? '${hz ~/ 1000}k' : '$hz';
@@ -80,7 +80,7 @@ class _CurvePainter extends CustomPainter {
     final gp = Paint()
       ..color = grid
       ..strokeWidth = 1;
-    for (final g in [-6.0, -3.0, 3.0, 6.0]) {
+    for (final g in [-kEqMax, -kEqMax / 2, kEqMax / 2, kEqMax]) {
       if (padY == 0 && g.abs() == kEqMax) continue;
       canvas.drawLine(Offset(0, y(g)), Offset(size.width, y(g)), gp);
     }
@@ -131,10 +131,10 @@ class _CurvePainter extends CustomPainter {
 
       final g = gains[i].round();
       _text(canvas, '${g > 0 ? '+' : ''}$g', pts[i] + Offset(0, gains[i] >= 0 ? -26 : 26),
-          TextStyle(color: labelColor, fontSize: 12, fontWeight: FontWeight.w700));
+          TextStyle(color: labelColor, fontSize: 10, fontWeight: FontWeight.w700));
       if (freqs != null) {
         _text(canvas, freqLabel(freqs![i]), Offset(pts[i].dx, size.height - bottomLabels / 2),
-            TextStyle(color: labelColor.withValues(alpha: 0.7), fontSize: 12));
+            TextStyle(color: labelColor.withValues(alpha: 0.7), fontSize: 10));
       }
     }
   }

@@ -48,7 +48,9 @@ struct EqPresetInfo: Hashable {
 // MARK: - Tramas S40 (mismo formato que lib/device/s40_codec.dart)
 
 enum S40Frames {
-  static let frequencies = [60, 250, 1000, 4000, 12000]
+  /// Las 10 bandas de la app oficial (y de HigSet-40).
+  static let frequencies = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+  static let legacyFrequencies = [60, 250, 1000, 4000, 12000]
 
   static func frame(cmd: UInt8, data: [UInt8], sn: UInt8) -> Data {
     let len = data.count + 1
@@ -67,14 +69,15 @@ enum S40Frames {
   }
 
   static func num(_ v: Double) -> String {
-    v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
+    String(format: "%.1f", v)
   }
 
   static func customEqText(gains: [Double]) -> String {
-    var line = "0,0,\(gains.count),"
+    let freqs = gains.count == legacyFrequencies.count ? legacyFrequencies : frequencies
+    var line = "0.0,0.0,\(gains.count),"
     for (i, g) in gains.enumerated() {
-      let f = i < frequencies.count ? frequencies[i] : 1000
-      line += "1,\(num(g)),\(f),1,"
+      let f = i < freqs.count ? freqs[i] : 1000
+      line += "1,\(num(g)),\(f),1.0,"
     }
     return line + "\n" + line
   }
@@ -228,8 +231,13 @@ final class S40Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     guard let ch = s.characteristics?.first(where: { $0.uuid == Self.writeChar }) else {
       return finish(error ?? S40Error.notFound)
     }
-    for f in frames { p.writeValue(f, for: ch, type: .withoutResponse) }
-    // Escritura sin respuesta: margen para que salga antes de desconectar.
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.finish(nil) }
+    // Una trama cada 0,4 s: tras un cambio de ANC el S40 necesita un momento
+    // antes de aceptar el EQ. Margen final para que salga antes de desconectar.
+    for (i, f) in frames.enumerated() {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 * Double(i)) {
+        p.writeValue(f, for: ch, type: .withoutResponse)
+      }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 * Double(frames.count)) { self.finish(nil) }
   }
 }

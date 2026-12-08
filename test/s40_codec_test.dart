@@ -39,7 +39,7 @@ void main() {
       EqBand(frequency: 60, gain: 3),
       EqBand(frequency: 1000, gain: -2.5, q: 0.7),
     ]);
-    expect(t, '0,0,2,1,3,60,1,1,-2.5,1000,0.7,\n0,0,2,1,3,60,1,1,-2.5,1000,0.7,');
+    expect(t, '0.0,0.0,2,1,3.0,60,1.0,1,-2.5,1000,0.7,\n0.0,0.0,2,1,3.0,60,1.0,1,-2.5,1000,0.7,');
   });
 
   test('parse: tramas partidas, basura y sobrante', () {
@@ -66,7 +66,9 @@ void main() {
 
   test('pedir y leer la batería', () {
     expect(hex(S40Codec.getBattery()), 'AA BB CC C0 02 00 05 00 00 00 00 04 DD EE FF');
-    final f = S40Codec.parse([...S40Codec.frame(0x02, [0x00, 0x02, 0x02, 0x4B])]).single;
+    final f = S40Codec.parse([
+      ...S40Codec.frame(0x02, [0x00, 0x02, 0x02, 0x4B])
+    ]).single;
     expect(S40Codec.parseBattery(f), 75);
   });
 }

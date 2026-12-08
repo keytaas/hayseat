@@ -8,7 +8,7 @@ App para **iPhone** y **Android** (y Windows) que controla la cancelación de ru
 
 ## Qué hace
 - **Cancelación de ruido**: Apagado, ANC, Ambiente (transparencia) y Adaptativo, con intensidad del ANC (baja, media, alta) y el interruptor **Antiviento**.
-- **Ecualizador**: los presets del S40 y un EQ personalizado de 5 bandas que se edita arrastrando la curva. Los EQ personalizados se pueden guardar con nombre.
+- **Ecualizador**: los presets del S40 y un EQ personalizado de 10 bandas (31 Hz–16 kHz, ±12 dB, como la app oficial) que se edita arrastrando la curva. El EQ se reenvía solo al cambiar el modo ANC. Los EQ personalizados se pueden guardar con nombre.
 - **El EQ no se pierde**: los ajustes se guardan en el teléfono y se reenvían al reconectar, al volver a sonar la música y cada 2 minutos. Opcionalmente, la app puede seguir activa en segundo plano.
 - **Batería**: el nivel de batería de los audífonos en la portada y en el widget (si los audífonos lo informan).
 - **iOS 18+**: widget, controles del Centro de control y de la pantalla bloqueada, y atajos de Siri.

@@ -61,4 +61,19 @@ void main() {
     expect(shared.keepAlive, isFalse);
     expect(store.value.keepEqAlive, isFalse);
   });
+
+  test('los EQ guardados con 5 bandas pasan a 10 sin perder la forma', () async {
+    final store = MemorySettingsStore()
+      ..value = const SavedSettings(
+        bandGains: [6, 0, 0, 0, -6],
+        customPresets: [CustomPreset(id: 'a', name: 'Viejo', gains: [6, 3, 0, 3, 6])],
+      );
+    final c = HeadphoneController(FakeTransport(latency: Duration.zero), store: store);
+    await c.init();
+    expect(c.bands, hasLength(10));
+    expect(c.bands.first.gain, 6);
+    expect(c.bands.last.gain, -6);
+    expect(c.customPresets.single.gains, hasLength(10));
+    expect(c.customPresets.single.gains[5], 0); // 1 kHz
+  });
 }
