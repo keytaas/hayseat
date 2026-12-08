@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11 o menos: permisos "normales", sin diálogo. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- Android 12+: solo hablar con audífonos ya emparejados. Sin ubicación. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+</manifest>
