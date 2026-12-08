@@ -17,8 +17,8 @@ class SavedSettings {
     this.autoReapply = true,
     this.customPresets = const [],
     this.activeCustomId,
-    this.simulated = false,
     this.keepEqAlive = true,
+    this.windNoise = false,
   });
 
   final String? lastDeviceId;
@@ -29,8 +29,8 @@ class SavedSettings {
   final bool autoReapply;
   final List<CustomPreset> customPresets;
   final String? activeCustomId;
-  final bool simulated;
   final bool keepEqAlive;
+  final bool windNoise;
 }
 
 abstract class SettingsStore {
@@ -66,8 +66,8 @@ class PrefsSettingsStore implements SettingsStore {
       autoReapply: p.getBool('${_k}autoReapply') ?? true,
       customPresets: _decodePresets(p.getString('${_k}customPresets')),
       activeCustomId: p.getString('${_k}activeCustomId'),
-      simulated: p.getBool('${_k}simulated') ?? false,
       keepEqAlive: p.getBool('${_k}keepEqAlive') ?? true,
+      windNoise: p.getBool('${_k}windNoise') ?? false,
     );
   }
 
@@ -83,8 +83,9 @@ class PrefsSettingsStore implements SettingsStore {
     }
     await p.setBool('${_k}autoReapply', s.autoReapply);
     await p.setString('${_k}customPresets', encodePresets(s.customPresets));
-    await p.setBool('${_k}simulated', s.simulated);
+    await p.remove('${_k}simulated'); // ajuste del antiguo modo de prueba
     await p.setBool('${_k}keepEqAlive', s.keepEqAlive);
+    await p.setBool('${_k}windNoise', s.windNoise);
     if (s.activeCustomId == null) {
       await p.remove('${_k}activeCustomId');
     } else {

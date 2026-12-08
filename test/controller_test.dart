@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hayseat/device/fake_transport.dart';
+import 'support/fake_transport.dart';
 import 'package:hayseat/domain/models.dart';
 import 'package:hayseat/state/headphone_controller.dart';
 import 'package:hayseat/state/settings_store.dart';
@@ -64,14 +64,18 @@ void main() {
     ]);
   });
 
-  test('sendRaw envía tal cual y lo registra', () async {
+  test('antiviento se envía, se guarda y se reaplica con el ANC', () async {
+    final store = MemorySettingsStore();
     final t = FakeTransport(latency: Duration.zero);
-    final lines = <String>[];
-    t.log.listen(lines.add);
-    await t.connect(const DeviceInfo(id: 'x', name: 'x'));
-    await t.sendRaw([0xAA, 0x01]);
+    final c = HeadphoneController(t, store: store)..autoReapply = false;
+    await c.connect(const DeviceInfo(id: 'x', name: 'x'));
     await Future<void>.delayed(Duration.zero);
-    expect(t.sentFrames.last, 'AA 01');
-    expect(lines, ['> AA 01']);
+    await c.setAncMode(AncMode.anc);
+    await c.setWindNoise(true);
+    expect(t.sentFrames.last, endsWith('02 0C 01 DD EE FF'));
+    expect(store.value.windNoise, isTrue);
+    t.sentFrames.clear();
+    await c.reapplyAll();
+    expect(t.sentFrames.any((f) => f.endsWith('02 0C 01 DD EE FF')), isTrue);
   });
 }

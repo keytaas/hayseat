@@ -1,9 +1,9 @@
-/// Modos ANC del S40 (atributo 0x04 de SET_DEVICE_INFO).
+/// Modos ANC del S40 (atributo 0x04 de SET_DEVICE_INFO). El antiviento no es
+/// un modo: es un interruptor aparte (atributo 0x0C) que actúa sobre el ANC.
 enum AncMode {
   off(0, 'Apagado'),
   anc(1, 'ANC'),
   transparency(2, 'Transparencia'),
-  windNoise(3, 'Antiviento'),
   adaptive(4, 'Adaptativo');
 
   const AncMode(this.code, this.label);
@@ -47,14 +47,12 @@ class EqBand {
   final double gain; // dB, -6..+6
   final double q;
 
-  EqBand copyWith({double? gain}) =>
-      EqBand(frequency: frequency, gain: gain ?? this.gain, q: q);
+  EqBand copyWith({double? gain}) => EqBand(frequency: frequency, gain: gain ?? this.gain, q: q);
 }
 
 const List<int> kDefaultBandFrequencies = [60, 250, 1000, 4000, 12000];
 
-List<EqBand> defaultBands() =>
-    [for (final f in kDefaultBandFrequencies) EqBand(frequency: f)];
+List<EqBand> defaultBands() => [for (final f in kDefaultBandFrequencies) EqBand(frequency: f)];
 
 class DeviceInfo {
   const DeviceInfo({required this.id, required this.name});
