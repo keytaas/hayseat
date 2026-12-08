@@ -20,6 +20,8 @@ class SppTransport implements HeadphoneTransport {
 
   final _link = StreamController<LinkState>.broadcast();
   final _codec = S40Codec();
+  final _rx = <int>[];
+  final _battery = StreamController<int>.broadcast();
   late final StreamSubscription<Map<String, Object?>> _events;
   String? _id;
   bool _connected = false;
@@ -27,6 +29,16 @@ class SppTransport implements HeadphoneTransport {
 
   @override
   Stream<LinkState> get linkState => _link.stream;
+
+  @override
+  Stream<int> get battery => _battery.stream;
+
+  @override
+  Future<void> requestBattery() async {
+    try {
+      await _send(S40Codec.getBattery(sn: _codec.nextSn()));
+    } catch (_) {}
+  }
 
   void _onEvent(Map<String, Object?> e) {
     final id = e['id'] as String?;
@@ -39,11 +51,22 @@ class SppTransport implements HeadphoneTransport {
           _connected = false;
           _link.add(LinkState.disconnected);
         }
+      case 'data':
+        final bytes = e['bytes'];
+        if (bytes is List<int>) {
+          _rx.addAll(bytes);
+          if (_rx.length > 512) _rx.clear();
+          for (final f in S40Codec.parse(_rx)) {
+            final b = S40Codec.parseBattery(f);
+            if (b != null) _battery.add(b);
+          }
+        }
       case 'acl':
         // Los audífonos acaban de conectarse al teléfono: abrir el canal para
         // que se reaplique el EQ guardado.
         if (!_connected && !_connecting && id != null && id == _id) {
-          Future<void>.delayed(const Duration(seconds: 2), () => reconnect(id).catchError((Object _) {}));
+          Future<void>.delayed(
+              const Duration(seconds: 2), () => reconnect(id).catchError((Object _) {}));
         }
     }
   }
@@ -127,5 +150,6 @@ class SppTransport implements HeadphoneTransport {
   void dispose() {
     _events.cancel();
     _link.close();
+    _battery.close();
   }
 }

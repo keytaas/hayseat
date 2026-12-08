@@ -196,13 +196,19 @@ class HaySeatSharedPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCa
         }
     }
 
-    /** Lee (y descarta) las respuestas; si el canal se cierra, avisa. */
+    /** Reenvía las respuestas a Dart (p. ej. la batería); si el canal se cierra, avisa. */
     private fun startReader(s: BluetoothSocket) {
         Thread {
             val buf = ByteArray(256)
             try {
                 val input = s.inputStream
-                while (input.read(buf) >= 0) { /* respuestas ignoradas por ahora */ }
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    val chunk = buf.copyOf(n)
+                    main.post { emit(mapOf("event" to "data", "bytes" to chunk)) }
+                }
             } catch (_: IOException) {
             }
             if (socket === s) closeSocket()
