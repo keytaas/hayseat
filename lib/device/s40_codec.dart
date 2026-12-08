@@ -7,7 +7,8 @@ import '../domain/models.dart';
 ///
 /// Trama: AA BB CC | C0 | cmd | len_hi len_lo | sn | datos... | DD EE FF
 /// donde len = datos.length + 1 (incluye sn). Sin checksum.
-/// Fuente: análisis del APK Haylou Sound 1.5.8 (sin probar en el dispositivo).
+/// Formato obtenido por ingeniería inversa del protocolo, con fines de
+/// interoperabilidad. ANC, nivel ANC y presets EQ verificados en un S40 real.
 class S40Codec {
   static const List<int> header = [0xAA, 0xBB, 0xCC];
   static const int direction = 0xC0;
@@ -19,7 +20,8 @@ class S40Codec {
   static const int cmdGetDeviceConfig = 0xF3;
 
   static const int attrAncMode = 0x04;
-  /// Antiviento ("抗风噪模式" en el APK): interruptor 01/00 sobre el ANC.
+
+  /// Antiviento: interruptor 01/00 que actúa sobre el ANC (no es un modo).
   static const int attrWindNoise = 0x0C;
   static const int cfgEqPreset = 0x0007;
   static const int cfgAncLevel = 0x000B;
@@ -54,14 +56,12 @@ class S40Codec {
       frame(cmdSetDeviceInfo, [0x02, attrWindNoise, on ? 0x01 : 0x00], sn: sn);
 
   static Uint8List setAncLevel(AncLevel level, {int sn = 0}) => frame(
-      cmdSetDeviceConfig,
-      [0x04, (cfgAncLevel >> 8) & 0xFF, cfgAncLevel & 0xFF, 0x01, level.code],
+      cmdSetDeviceConfig, [0x04, (cfgAncLevel >> 8) & 0xFF, cfgAncLevel & 0xFF, 0x01, level.code],
       sn: sn);
 
-  static Uint8List setEqPreset(EqPreset preset, {int sn = 0}) => frame(
-      cmdSetDeviceConfig,
-      [0x03, (cfgEqPreset >> 8) & 0xFF, cfgEqPreset & 0xFF, preset.code],
-      sn: sn);
+  static Uint8List setEqPreset(EqPreset preset, {int sn = 0}) =>
+      frame(cmdSetDeviceConfig, [0x03, (cfgEqPreset >> 8) & 0xFF, cfgEqPreset & 0xFF, preset.code],
+          sn: sn);
 
   static Uint8List getConfig(int cfgId, {int sn = 0}) =>
       frame(cmdGetDeviceConfig, [(cfgId >> 8) & 0xFF, cfgId & 0xFF], sn: sn);
@@ -81,8 +81,7 @@ class S40Codec {
   static Uint8List setCustomEq(List<EqBand> bands, {int sn = 0}) {
     final ascii = const AsciiCodec().encode(customEqText(bands));
     final payloadLen = ascii.length + 1;
-    return frame(cmdSendDeviceFile,
-        [(payloadLen >> 8) & 0xFF, payloadLen & 0xFF, 0x01, ...ascii],
+    return frame(cmdSendDeviceFile, [(payloadLen >> 8) & 0xFF, payloadLen & 0xFF, 0x01, ...ascii],
         sn: sn);
   }
 
@@ -106,9 +105,7 @@ class S40Codec {
         i = start;
         break;
       }
-      if (buffer[end] == 0xDD &&
-          buffer[end + 1] == 0xEE &&
-          buffer[end + 2] == 0xFF) {
+      if (buffer[end] == 0xDD && buffer[end + 1] == 0xEE && buffer[end + 2] == 0xFF) {
         out.add(S40Frame(
           direction: buffer[start + 3],
           cmd: buffer[start + 4],

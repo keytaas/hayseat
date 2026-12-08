@@ -8,8 +8,7 @@ String hex(List<int> b) =>
 void main() {
   // Ejemplos del documento de protocolo (sn = 00).
   test('ANC on', () {
-    expect(hex(S40Codec.setAncMode(AncMode.anc)),
-        'AA BB CC C0 08 00 04 00 02 04 01 DD EE FF');
+    expect(hex(S40Codec.setAncMode(AncMode.anc)), 'AA BB CC C0 08 00 04 00 02 04 01 DD EE FF');
   });
 
   test('Transparencia', () {
@@ -23,8 +22,8 @@ void main() {
   });
 
   test('EQ rock', () {
-    expect(hex(S40Codec.setEqPreset(EqPreset.rock)),
-        'AA BB CC C0 F2 00 05 00 03 00 07 02 DD EE FF');
+    expect(
+        hex(S40Codec.setEqPreset(EqPreset.rock)), 'AA BB CC C0 F2 00 05 00 03 00 07 02 DD EE FF');
   });
 
   test('sn cíclico', () {

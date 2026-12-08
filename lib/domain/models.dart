@@ -47,14 +47,12 @@ class EqBand {
   final double gain; // dB, -6..+6
   final double q;
 
-  EqBand copyWith({double? gain}) =>
-      EqBand(frequency: frequency, gain: gain ?? this.gain, q: q);
+  EqBand copyWith({double? gain}) => EqBand(frequency: frequency, gain: gain ?? this.gain, q: q);
 }
 
 const List<int> kDefaultBandFrequencies = [60, 250, 1000, 4000, 12000];
 
-List<EqBand> defaultBands() =>
-    [for (final f in kDefaultBandFrequencies) EqBand(frequency: f)];
+List<EqBand> defaultBands() => [for (final f in kDefaultBandFrequencies) EqBand(frequency: f)];
 
 class DeviceInfo {
   const DeviceInfo({required this.id, required this.name});

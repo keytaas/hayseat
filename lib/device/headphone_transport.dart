@@ -23,11 +23,5 @@ abstract class HeadphoneTransport {
   Future<void> setEqPreset(EqPreset preset);
   Future<void> setCustomEq(List<EqBand> bands);
 
-  /// Diagnóstico: envía bytes tal cual por el canal de control.
-  Future<void> sendRaw(List<int> bytes);
-
-  /// Diagnóstico: registro de lo enviado (">") y recibido ("<") en hex.
-  Stream<String> get log;
-
   void dispose();
 }

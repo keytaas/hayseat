@@ -4,17 +4,12 @@ import 'package:flutter/material.dart';
 /// estilo del Haylou S40 (vista frontal: diadema acolchada, deslizadores
 /// metálicos y copas ovaladas con almohadillas gris claro).
 class S40Art extends StatelessWidget {
-  const S40Art({super.key, this.size = 150, this.dimmed = false});
+  const S40Art({super.key, this.size = 150});
   final double size;
-  final bool dimmed;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: dimmed ? 0.65 : 1,
-      duration: const Duration(milliseconds: 400),
-      child: CustomPaint(size: Size(size, size * 1.02), painter: _S40Painter()),
-    );
+    return CustomPaint(size: Size(size, size * 1.02), painter: _S40Painter());
   }
 }
 

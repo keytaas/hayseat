@@ -60,8 +60,7 @@ void main() {
   });
 
   test('pullShared adopta lo que cambió el widget', () async {
-    final shared = NoopSharedBridge()
-      ..incoming = {'ancMode': 2, 'eqPresetId': 'f:5'};
+    final shared = NoopSharedBridge()..incoming = {'ancMode': 2, 'eqPresetId': 'f:5'};
     final c = HeadphoneController(FakeTransport(), shared: shared);
     await c.init();
     expect(c.ancMode, AncMode.transparency);
