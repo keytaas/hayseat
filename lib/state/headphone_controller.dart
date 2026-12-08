@@ -13,8 +13,7 @@ import 'shared_bridge.dart';
 /// [autoReapply] está activo, se reenvía cada vez que los audífonos se
 /// reconectan. Es la solución al EQ que "se desconfigura" con la app oficial.
 class HeadphoneController extends ChangeNotifier {
-  HeadphoneController(this._transport,
-      {SettingsStore? store, SharedBridge? shared})
+  HeadphoneController(this._transport, {SettingsStore? store, SharedBridge? shared})
       : _store = store ?? MemorySettingsStore(),
         _shared = shared ?? NoopSharedBridge() {
     _listen();
@@ -50,10 +49,9 @@ class HeadphoneController extends ChangeNotifier {
   bool windNoise = false;
   String? error;
 
-  /// Id común con el widget: "f:<código>" de fábrica, "c:<id>" personalizado.
-  String get activePresetId => eqPreset == EqPreset.custom
-      ? 'c:${activeCustomId ?? ''}'
-      : 'f:${eqPreset.code}';
+  /// Id común con el widget: `f:<código>` de fábrica, `c:<id>` personalizado.
+  String get activePresetId =>
+      eqPreset == EqPreset.custom ? 'c:${activeCustomId ?? ''}' : 'f:${eqPreset.code}';
 
   HeadphoneTransport get transport => _transport;
 
@@ -191,7 +189,10 @@ class HeadphoneController extends ChangeNotifier {
   }
 
   Future<void> deleteCustomPreset(String id) async {
-    customPresets = [for (final c in customPresets) if (c.id != id) c];
+    customPresets = [
+      for (final c in customPresets)
+        if (c.id != id) c
+    ];
     if (activeCustomId == id) activeCustomId = null;
     notifyListeners();
     await _persist();
@@ -317,8 +318,7 @@ class HeadphoneController extends ChangeNotifier {
   /// Mueve un slider (solo local, se envía con [applyCustomEq]).
   void setBandGain(int index, double gain) {
     bands = [
-      for (var i = 0; i < bands.length; i++)
-        i == index ? bands[i].copyWith(gain: gain) : bands[i],
+      for (var i = 0; i < bands.length; i++) i == index ? bands[i].copyWith(gain: gain) : bands[i],
     ];
     notifyListeners();
   }

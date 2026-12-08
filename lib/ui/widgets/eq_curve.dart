@@ -118,7 +118,8 @@ class _CurvePainter extends CustomPainter {
     if (!showPoints) return;
     for (var i = 0; i < n; i++) {
       final on = i == active;
-      canvas.drawCircle(pts[i], on ? 16 : 11, Paint()..color = color.withValues(alpha: on ? 0.25 : 0.15));
+      canvas.drawCircle(
+          pts[i], on ? 16 : 11, Paint()..color = color.withValues(alpha: on ? 0.25 : 0.15));
       canvas.drawCircle(pts[i], on ? 9 : 7, Paint()..color = Colors.white);
       canvas.drawCircle(
           pts[i],

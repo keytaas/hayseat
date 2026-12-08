@@ -75,7 +75,8 @@ class HomePage extends StatelessWidget {
                     child: Column(children: [
                       PillSelector<AncMode>(
                         options: [
-                          for (final m in AncMode.values) PillOption(m, _ancShort[m]!, _ancIcons[m]),
+                          for (final m in AncMode.values)
+                            PillOption(m, _ancShort[m]!, _ancIcons[m]),
                         ],
                         selected: c.ancMode,
                         onChanged: connected ? c.setAncMode : null,
@@ -255,10 +256,8 @@ class _Section extends StatelessWidget {
           Icon(icon, size: 20, color: cs.primary),
           const SizedBox(width: 8),
           Text(title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+              style:
+                  Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         ]),
       ),
       child,
@@ -341,8 +340,8 @@ class _PresetStrip extends StatelessWidget {
         gains: unsavedCustom ? [for (final b in c.bands) b.gain] : null,
         selected: unsavedCustom,
         onTap: enabled
-            ? () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => EqPage(controller: c)))
+            ? () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => EqPage(controller: c)))
             : null,
       ),
       for (final cp in c.customPresets)
@@ -418,9 +417,7 @@ class _PresetCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             color: selected ? null : cs.surfaceContainerLow,
-            gradient: selected
-                ? AppTheme.selectedGradient(Theme.of(context).brightness)
-                : null,
+            gradient: selected ? AppTheme.selectedGradient(Theme.of(context).brightness) : null,
             border: Border.all(color: selected ? Colors.transparent : cs.outlineVariant),
             boxShadow: selected
                 ? [

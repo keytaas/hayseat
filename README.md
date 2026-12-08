@@ -1,34 +1,49 @@
 # HaySeat
 
-Control de modos ANC y ecualizador para audífonos **Haylou S40**, en iOS (prioridad) y Windows. Hecho con Flutter.
+App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecualizador de los audífonos **Haylou S40**, sin depender de la app oficial. Hecha con Flutter.
 
-## Estado
-- Interfaz completa: modos ANC, nivel de ANC, presets de EQ y EQ personalizado de 5 bandas.
-- Diseño azul con animaciones (portada con ondas según el modo ANC, selector deslizante, curva de EQ arrastrable) y **modo oscuro automático** que sigue al sistema, también en el icono (iOS 18+) y la pantalla de arranque (`ios_extra/Assets.xcassets`, `ios_extra/LaunchScreen.storyboard`).
-- Solo Bluetooth real; el transporte simulado vive en `test/support/` para los tests.
-- Codificador de tramas S40 según el APK oficial (`lib/device/s40_codec.dart`), con tests.
-- **Bluetooth real (`BleTransport`)**: usa el servicio CF00: escribir las tramas en CF05 cambia ANC y EQ (**verificado en un S40 real**). CF06 no responde. **AE00/AE01 es el canal de actualización de firmware: la app nunca escribe ahí.**
-- **El EQ no se pierde**: los ajustes se guardan en el teléfono y se reenvían cada vez que los audífonos se reconectan. En iOS, el modo `bluetooth-central` permite que el sistema despierte la app en segundo plano para hacerlo.
+> **Proyecto no oficial.** HaySeat no está afiliado, respaldado ni patrocinado por Haylou. «Haylou» y «S40» son marcas de sus respectivos propietarios y se usan solo para indicar con qué dispositivo es compatible. Úsala bajo tu propia responsabilidad.
 
-## Suposiciones sin verificar
-- Por qué la app oficial pierde el EQ (¿lo resetea el audífono al desconectarse?).
-- Formato del texto de EQ personalizado y uso del preset 0xF0 después.
-- El primer byte de datos de la respuesta es el código de estado.
+## Qué hace
+- **Cancelación de ruido**: Apagado, ANC, Ambiente (transparencia) y Adaptativo, con intensidad del ANC (baja, media, alta) y el interruptor **Antiviento**.
+- **Ecualizador**: los presets del S40 y un EQ personalizado de 5 bandas que se edita arrastrando la curva. Los EQ personalizados se pueden guardar con nombre.
+- **El EQ no se pierde**: los ajustes se guardan en el teléfono y se reenvían al reconectar, al volver a sonar la música y cada 2 minutos. Opcionalmente, la app puede seguir activa en segundo plano.
+- **iOS 18+**: widget, controles del Centro de control y de la pantalla bloqueada, y atajos de Siri.
+- Diseño azul con animaciones y **modo oscuro automático**, también en el icono y la pantalla de arranque.
 
-## Compilar sin Mac
-Al subir el código a GitHub, el workflow `.github/workflows/build.yml` pasa los tests y genera:
-- `HaySeat-ios-unsigned` (.ipa): instálela con SideStore, que la firma con su Apple ID.
-- `HaySeat-windows`: carpeta con el .exe.
+## Instalar en iPhone (sin Mac)
+1. Descarga `HaySeat-ios-unsigned` de la última compilación correcta en [Actions](../../actions) (hay que iniciar sesión en GitHub). Dentro está el `.ipa`.
+2. Instálalo con [SideStore](https://sidestore.io), que lo firma con tu Apple ID. Con un Apple ID gratuito, el widget ocupa un App ID adicional.
+3. Empareja el S40 en **Ajustes → Bluetooth** y abre HaySeat. La app lo encuentra y recuerda los audífonos para las siguientes veces.
 
-Las carpetas `ios/` y `windows/` las genera el workflow con `flutter create` si no existen.
+## Compilar
+El workflow `.github/workflows/build.yml` pasa los tests y genera:
+- `HaySeat-ios-unsigned`: `.ipa` sin firmar (macOS runner).
+- `HaySeat-windows`: carpeta con el `.exe`.
 
-## Widget, Centro de control y Siri (iOS 18+)
-- **Widget** (pequeño y mediano): botones de ANC / Transparencia / Apagado y 3 presets de EQ (configurables al mantener pulsado el widget).
-- **Centro de control y pantalla bloqueada**: interruptor ANC ↔ Transparencia, botón de ciclo de modo y botón de preset de EQ configurable.
-- **Siri / Atajos**: acciones «Alternar ANC», «Modo ANC» y «Preset EQ».
-- El código Swift está en `ios_extra/`; `ci/add_widget.rb` lo añade al proyecto que genera `flutter create` en la compilación.
-- La app y el widget comparten estado por un App Group (`group.com.hayseat.hayseat`, que SideStore reescribe vía `ALTAppGroups`).
-- Con Apple ID gratis el widget consume un App ID extra en SideStore.
+Las carpetas `ios/` y `windows/` no están en el repositorio: el workflow las crea con `flutter create` y añade lo que hay en `ios_extra/` (widget, atajos, icono y pantalla de arranque) con `ci/add_widget.rb`.
 
-## Presets personalizados
-En el ecualizador personalizado, «Guardar preset» lo guarda con nombre. Aparece con una estrella junto a los de fábrica (mantener pulsado o la ✕ para borrarlo) y en el widget y el Centro de control.
+En local: `flutter pub get && flutter test`.
+
+## Cómo funciona
+El S40 expone un servicio BLE `CF00`; la app escribe tramas `AA BB CC C0 … DD EE FF` en la característica `CF05`. El servicio `AE00` es de actualización de firmware y **la app nunca escribe ahí**. El formato está documentado en `lib/device/s40_codec.dart` y se obtuvo por ingeniería inversa con fines de interoperabilidad. No incluye código ni recursos de la app oficial: la ilustración de los audífonos y el icono son propios.
+
+| Función | Trama (datos) |
+|---|---|
+| Modo ANC | `08` · `02 04 <modo>` (0 apagado, 1 ANC, 2 ambiente, 4 adaptativo) |
+| Antiviento | `08` · `02 0C <0/1>` |
+| Intensidad ANC | `F2` · `04 00 0B 01 <0 alta, 1 media, 2 baja>` |
+| Preset EQ | `F2` · `03 00 07 <preset>` |
+| EQ personalizado | `12` · texto con las bandas, y luego preset `F0` |
+
+Sin verificar aún en el dispositivo: el antiviento y el EQ personalizado.
+
+## Estructura
+- `lib/device/`: transporte BLE y codificador de tramas.
+- `lib/state/`: estado, guardado de ajustes y puente con el widget.
+- `lib/ui/`: pantallas, tema y componentes animados.
+- `ios_extra/`: widget, Centro de control, atajos, icono y pantalla de arranque (Swift).
+- `packages/hayseat_shared/`: plugin que comparte estado con el widget vía App Group.
+
+## Licencia
+[MIT](LICENSE).

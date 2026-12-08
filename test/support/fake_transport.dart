@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:hayseat/domain/models.dart';
 import 'package:hayseat/device/s40_codec.dart';
@@ -23,13 +22,6 @@ class FakeTransport implements HeadphoneTransport {
 
   @override
   Stream<LinkState> get linkState => _link.stream;
-
-  final _log = StreamController<String>.broadcast();
-  @override
-  Stream<String> get log => _log.stream;
-
-  @override
-  Future<void> sendRaw(List<int> bytes) => _send(Uint8List.fromList(bytes));
 
   @override
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)}) async* {
@@ -68,20 +60,21 @@ class FakeTransport implements HeadphoneTransport {
     }
     final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ').toUpperCase();
     sentFrames.add(hex);
-    _log.add('> $hex');
   }
 
   @override
   Future<void> setAncMode(AncMode mode) => _send(S40Codec.setAncMode(mode, sn: _codec.nextSn()));
 
   @override
-  Future<void> setAncLevel(AncLevel level) => _send(S40Codec.setAncLevel(level, sn: _codec.nextSn()));
+  Future<void> setAncLevel(AncLevel level) =>
+      _send(S40Codec.setAncLevel(level, sn: _codec.nextSn()));
 
   @override
   Future<void> setWindNoise(bool on) => _send(S40Codec.setWindNoise(on, sn: _codec.nextSn()));
 
   @override
-  Future<void> setEqPreset(EqPreset preset) => _send(S40Codec.setEqPreset(preset, sn: _codec.nextSn()));
+  Future<void> setEqPreset(EqPreset preset) =>
+      _send(S40Codec.setEqPreset(preset, sn: _codec.nextSn()));
 
   @override
   Future<void> setCustomEq(List<EqBand> bands) async {
@@ -92,6 +85,5 @@ class FakeTransport implements HeadphoneTransport {
   @override
   void dispose() {
     _link.close();
-    _log.close();
   }
 }
