@@ -1,49 +1,51 @@
 # HigSet-40
 
-App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecualizador de los audífonos **Haylou S40**, sin depender de la app oficial. Hecha con Flutter. (En el código el proyecto se llama internamente `hayseat`.)
+**English** · [Español](README.es.md)
 
-> **Proyecto no oficial.** HigSet-40 no está afiliado, respaldado ni patrocinado por Haylou. «Haylou» y «S40» son marcas de sus respectivos propietarios y se usan solo para indicar con qué dispositivo es compatible. Úsala bajo tu propia responsabilidad.
+An **iPhone** (and Windows) app that controls noise cancelling and the equalizer of **Haylou S40** headphones, without the official app. Built with Flutter. (Internally the code is still called `hayseat`.) The app's interface is currently in Spanish.
 
-## Qué hace
-- **Cancelación de ruido**: Apagado, ANC, Ambiente (transparencia) y Adaptativo, con intensidad del ANC (baja, media, alta) y el interruptor **Antiviento**.
-- **Ecualizador**: los presets del S40 y un EQ personalizado de 5 bandas que se edita arrastrando la curva. Los EQ personalizados se pueden guardar con nombre.
-- **El EQ no se pierde**: los ajustes se guardan en el teléfono y se reenvían al reconectar, al volver a sonar la música y cada 2 minutos. Opcionalmente, la app puede seguir activa en segundo plano.
-- **iOS 18+**: widget, controles del Centro de control y de la pantalla bloqueada, y atajos de Siri.
-- Diseño azul con animaciones y **modo oscuro automático**, también en el icono y la pantalla de arranque.
+> **Unofficial project.** HigSet-40 is not affiliated with, endorsed or sponsored by Haylou. Haylou is a trademark of its owner; "Haylou S40" is mentioned only to say which headphones it works with. Use it at your own risk.
 
-## Instalar en iPhone (sin Mac)
-1. Descarga `HigSet-40-ios-unsigned` de la última compilación correcta en [Actions](../../actions) (hay que iniciar sesión en GitHub). Dentro está el `.ipa`.
-2. Instálalo con [SideStore](https://sidestore.io), que lo firma con tu Apple ID. Con un Apple ID gratuito, el widget ocupa un App ID adicional.
-3. Empareja el S40 en **Ajustes → Bluetooth** y abre HigSet-40. La app lo encuentra y recuerda los audífonos para las siguientes veces.
+## Features
+- **Noise control**: Off, ANC, Ambient (transparency) and Adaptive, with ANC strength (low, medium, high) and a **Wind noise** toggle.
+- **Equalizer**: the S40's built-in presets plus a 5-band custom EQ you edit by dragging the curve. Custom EQs can be saved with a name.
+- **Your EQ sticks**: settings are stored on the phone and re-sent on reconnect, when music starts playing again and every 2 minutes. Optionally the app can stay alive in the background.
+- **iOS 18+**: home-screen widget, Control Center and Lock Screen controls, and Siri shortcuts.
+- Blue design with animations and **automatic dark mode**, including the app icon and launch screen.
 
-## Compilar
-El workflow `.github/workflows/build.yml` pasa los tests y genera:
-- `HigSet-40-ios-unsigned`: `.ipa` sin firmar (macOS runner).
-- `HigSet-40-windows`: carpeta con el `.exe`.
+## Install on iPhone (no Mac needed)
+1. Download `HigSet-40-ios-unsigned` from the latest successful run in [Actions](../../actions) (you must be signed in to GitHub). It contains the `.ipa`.
+2. Install it with [SideStore](https://sidestore.io), which signs it with your Apple ID. With a free Apple ID, the widget uses one extra App ID.
+3. Pair the S40 in **Settings → Bluetooth**, then open HigSet-40. The app finds the headphones and remembers them.
 
-Las carpetas `ios/` y `windows/` no están en el repositorio: el workflow las crea con `flutter create` y añade lo que hay en `ios_extra/` (widget, atajos, icono y pantalla de arranque) con `ci/add_widget.rb`.
+## Building
+The `.github/workflows/build.yml` workflow runs the tests and produces:
+- `HigSet-40-ios-unsigned`: unsigned `.ipa` (macOS runner).
+- `HigSet-40-windows`: folder with the `.exe`.
 
-En local: `flutter pub get && flutter test`.
+The `ios/` and `windows/` folders are not in the repo: the workflow creates them with `flutter create` and adds what is in `ios_extra/` (widget, shortcuts, icon and launch screen) with `ci/add_widget.rb`.
 
-## Cómo funciona
-El S40 expone un servicio BLE `CF00`; la app escribe tramas `AA BB CC C0 … DD EE FF` en la característica `CF05`. El servicio `AE00` es de actualización de firmware y **la app nunca escribe ahí**. El formato está documentado en `lib/device/s40_codec.dart` y se obtuvo por ingeniería inversa con fines de interoperabilidad. No incluye código ni recursos de la app oficial: la ilustración de los audífonos y el icono son propios.
+Locally: `flutter pub get && flutter test`.
 
-| Función | Trama (datos) |
+## How it works
+The S40 exposes a BLE service `CF00`; the app writes `AA BB CC C0 … DD EE FF` frames to the `CF05` characteristic. Service `AE00` is for firmware updates and **the app never writes to it**. The format is documented in `lib/device/s40_codec.dart` and was obtained by reverse engineering for interoperability. No code or assets from the official app are included: the headphone illustration and the icon are original.
+
+| Function | Frame (data) |
 |---|---|
-| Modo ANC | `08` · `02 04 <modo>` (0 apagado, 1 ANC, 2 ambiente, 4 adaptativo) |
-| Antiviento | `08` · `02 0C <0/1>` |
-| Intensidad ANC | `F2` · `04 00 0B 01 <0 alta, 1 media, 2 baja>` |
-| Preset EQ | `F2` · `03 00 07 <preset>` |
-| EQ personalizado | `12` · texto con las bandas, y luego preset `F0` |
+| ANC mode | `08` · `02 04 <mode>` (0 off, 1 ANC, 2 ambient, 4 adaptive) |
+| Wind noise | `08` · `02 0C <0/1>` |
+| ANC strength | `F2` · `04 00 0B 01 <0 high, 1 medium, 2 low>` |
+| EQ preset | `F2` · `03 00 07 <preset>` |
+| Custom EQ | `12` · text with the bands, then preset `F0` |
 
-Sin verificar aún en el dispositivo: el antiviento y el EQ personalizado.
+Not yet verified on the device: wind noise and custom EQ.
 
-## Estructura
-- `lib/device/`: transporte BLE y codificador de tramas.
-- `lib/state/`: estado, guardado de ajustes y puente con el widget.
-- `lib/ui/`: pantallas, tema y componentes animados.
-- `ios_extra/`: widget, Centro de control, atajos, icono y pantalla de arranque (Swift).
-- `packages/hayseat_shared/`: plugin que comparte estado con el widget vía App Group.
+## Project layout
+- `lib/device/`: BLE transport and frame codec.
+- `lib/state/`: app state, saved settings and the widget bridge.
+- `lib/ui/`: screens, theme and animated components.
+- `ios_extra/`: widget, Control Center, shortcuts, icon and launch screen (Swift).
+- `packages/hayseat_shared/`: plugin that shares state with the widget through an App Group.
 
-## Licencia
+## License
 [MIT](LICENSE).
