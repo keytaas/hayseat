@@ -1,8 +1,8 @@
-# HaySeat
+# HigSet-40
 
-App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecualizador de los audífonos **Haylou S40**, sin depender de la app oficial. Hecha con Flutter.
+App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecualizador de los audífonos **Haylou S40**, sin depender de la app oficial. Hecha con Flutter. (En el código el proyecto se llama internamente `hayseat`.)
 
-> **Proyecto no oficial.** HaySeat no está afiliado, respaldado ni patrocinado por Haylou. «Haylou» y «S40» son marcas de sus respectivos propietarios y se usan solo para indicar con qué dispositivo es compatible. Úsala bajo tu propia responsabilidad.
+> **Proyecto no oficial.** HigSet-40 no está afiliado, respaldado ni patrocinado por Haylou. «Haylou» y «S40» son marcas de sus respectivos propietarios y se usan solo para indicar con qué dispositivo es compatible. Úsala bajo tu propia responsabilidad.
 
 ## Qué hace
 - **Cancelación de ruido**: Apagado, ANC, Ambiente (transparencia) y Adaptativo, con intensidad del ANC (baja, media, alta) y el interruptor **Antiviento**.
@@ -12,14 +12,14 @@ App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecual
 - Diseño azul con animaciones y **modo oscuro automático**, también en el icono y la pantalla de arranque.
 
 ## Instalar en iPhone (sin Mac)
-1. Descarga `HaySeat-ios-unsigned` de la última compilación correcta en [Actions](../../actions) (hay que iniciar sesión en GitHub). Dentro está el `.ipa`.
+1. Descarga `HigSet-40-ios-unsigned` de la última compilación correcta en [Actions](../../actions) (hay que iniciar sesión en GitHub). Dentro está el `.ipa`.
 2. Instálalo con [SideStore](https://sidestore.io), que lo firma con tu Apple ID. Con un Apple ID gratuito, el widget ocupa un App ID adicional.
-3. Empareja el S40 en **Ajustes → Bluetooth** y abre HaySeat. La app lo encuentra y recuerda los audífonos para las siguientes veces.
+3. Empareja el S40 en **Ajustes → Bluetooth** y abre HigSet-40. La app lo encuentra y recuerda los audífonos para las siguientes veces.
 
 ## Compilar
 El workflow `.github/workflows/build.yml` pasa los tests y genera:
-- `HaySeat-ios-unsigned`: `.ipa` sin firmar (macOS runner).
-- `HaySeat-windows`: carpeta con el `.exe`.
+- `HigSet-40-ios-unsigned`: `.ipa` sin firmar (macOS runner).
+- `HigSet-40-windows`: carpeta con el `.exe`.
 
 Las carpetas `ios/` y `windows/` no están en el repositorio: el workflow las crea con `flutter create` y añade lo que hay en `ios_extra/` (widget, atajos, icono y pantalla de arranque) con `ci/add_widget.rb`.
 

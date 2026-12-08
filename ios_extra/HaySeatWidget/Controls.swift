@@ -15,7 +15,7 @@ struct AncToggleControl: ControlWidget {
         Label(on ? "ANC" : "Transparencia", systemImage: on ? "waveform.slash" : "ear")
       }
     }
-    .displayName("ANC HaySeat")
+    .displayName("ANC HigSet-40")
     .description("Alterna entre ANC y Transparencia.")
   }
 }
@@ -46,7 +46,7 @@ struct PresetControl: ControlWidget {
         Label(config.preset?.name ?? "Preset EQ", systemImage: "slider.vertical.3")
       }
     }
-    .displayName("Preset EQ HaySeat")
+    .displayName("Preset EQ HigSet-40")
     .description("Aplica el preset que elijas, incluidos los tuyos.")
     .promptsForUserConfiguration()
   }
