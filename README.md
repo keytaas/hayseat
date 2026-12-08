@@ -2,7 +2,7 @@
 
 App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecualizador de los audífonos **Haylou S40**, sin depender de la app oficial. Hecha con Flutter. (En el código el proyecto se llama internamente `hayseat`.)
 
-> **Proyecto no oficial.** HigSet-40 no está afiliado, respaldado ni patrocinado por Haylou. «Haylou» y «S40» son marcas de sus respectivos propietarios y se usan solo para indicar con qué dispositivo es compatible. Úsala bajo tu propia responsabilidad.
+> **Proyecto no oficial.** HigSet-40 no está afiliado, respaldado ni patrocinado por Haylou. Haylou es una marca de su propietario; «Haylou S40» se menciona solo para indicar con qué audífonos es compatible. Úsala bajo tu propia responsabilidad.
 
 ## Qué hace
 - **Cancelación de ruido**: Apagado, ANC, Ambiente (transparencia) y Adaptativo, con intensidad del ANC (baja, media, alta) y el interruptor **Antiviento**.
