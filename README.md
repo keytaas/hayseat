@@ -10,6 +10,7 @@ An **iPhone** (and Windows) app that controls noise cancelling and the equalizer
 - **Noise control**: Off, ANC, Ambient (transparency) and Adaptive, with ANC strength (low, medium, high) and a **Wind noise** toggle.
 - **Equalizer**: the S40's built-in presets plus a 5-band custom EQ you edit by dragging the curve. Custom EQs can be saved with a name.
 - **Your EQ sticks**: settings are stored on the phone and re-sent on reconnect, when music starts playing again and every 2 minutes. Optionally the app can stay alive in the background.
+- **Battery**: the headphones' battery level on the main screen and in the widget (if the headphones report it).
 - **iOS 18+**: home-screen widget, Control Center and Lock Screen controls, and Siri shortcuts.
 - Blue design with animations and **automatic dark mode**, including the app icon and launch screen.
 
@@ -35,10 +36,11 @@ The S40 exposes a BLE service `CF00`; the app writes `AA BB CC C0 … DD EE FF` 
 | ANC mode | `08` · `02 04 <mode>` (0 off, 1 ANC, 2 ambient, 4 adaptive) |
 | Wind noise | `08` · `02 0C <0/1>` |
 | ANC strength | `F2` · `04 00 0B 01 <0 high, 1 medium, 2 low>` |
+| Battery (read) | `02` · `00 00 00 04` → reply `02 02 <0-100>` |
 | EQ preset | `F2` · `03 00 07 <preset>` |
 | Custom EQ | `12` · text with the bands, then preset `F0` |
 
-Not yet verified on the device: wind noise and custom EQ.
+Not yet verified on the device: wind noise, battery and custom EQ.
 
 ## Project layout
 - `lib/device/`: BLE transport and frame codec.
