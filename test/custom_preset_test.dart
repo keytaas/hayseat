@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hayseat/device/fake_transport.dart';
+import 'support/fake_transport.dart';
 import 'package:hayseat/domain/models.dart';
 import 'package:hayseat/state/headphone_controller.dart';
 import 'package:hayseat/state/settings_store.dart';
@@ -60,8 +60,7 @@ void main() {
   });
 
   test('pullShared adopta lo que cambió el widget', () async {
-    final shared = NoopSharedBridge()
-      ..incoming = {'ancMode': 2, 'eqPresetId': 'f:5'};
+    final shared = NoopSharedBridge()..incoming = {'ancMode': 2, 'eqPresetId': 'f:5'};
     final c = HeadphoneController(FakeTransport(), shared: shared);
     await c.init();
     expect(c.ancMode, AncMode.transparency);

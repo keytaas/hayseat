@@ -32,7 +32,7 @@ jobs:
         run: |
           flutter create --platforms=ios --org com.hayseat .
           PL=ios/Runner/Info.plist
-          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'HaySeat usa Bluetooth para controlar tus audífonos Haylou.'" $PL || true
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'HigSet-40 usa Bluetooth para controlar tus audífonos Haylou.'" $PL || true
           # Segundo plano BLE: iOS reconecta y despierta la app para reaplicar el EQ.
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $PL || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" $PL || true
@@ -41,6 +41,13 @@ jobs:
           # SideStore reescribe este App Group al firmar.
           /usr/libexec/PlistBuddy -c "Add :ALTAppGroups array" $PL || true
           /usr/libexec/PlistBuddy -c "Add :ALTAppGroups:0 string group.com.hayseat.hayseat" $PL || true
+      - name: Icono y portada de arranque (claro / oscuro / tintado)
+        run: |
+          rm -rf ios/Runner/Assets.xcassets/AppIcon.appiconset ios/Runner/Assets.xcassets/LaunchImage.imageset
+          cp -R ios_extra/Assets.xcassets/ ios/Runner/Assets.xcassets/
+          cp ios_extra/LaunchScreen.storyboard ios/Runner/Base.lproj/LaunchScreen.storyboard
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName HigSet-40" ios/Runner/Info.plist || true
+          ls ios/Runner/Assets.xcassets
       - name: Añadir widget, controles y atajos
         run: |
           cp -R ios_extra/HaySeatWidget ios/HaySeatWidget
@@ -59,11 +66,11 @@ jobs:
           codesign -f -s - --entitlements ios/HaySeatWidget/HaySeatWidget.entitlements "$APP/PlugIns/HaySeatWidget.appex"
           codesign -f -s - --entitlements ios/Runner/Runner.entitlements "$APP"
           ls "$APP/PlugIns"
-          zip -qr HaySeat-unsigned.ipa Payload
+          zip -qr HigSet-40-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: HaySeat-ios-unsigned
-          path: HaySeat-unsigned.ipa
+          name: HigSet-40-ios-unsigned
+          path: HigSet-40-unsigned.ipa
 
   windows:
     needs: test
@@ -80,5 +87,5 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: HaySeat-windows
+          name: HigSet-40-windows
           path: build/windows/x64/runner/Release/

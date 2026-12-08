@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '../domain/models.dart';
 
-/// Capa de transporte intercambiable: simulada o Bluetooth real.
+/// Capa de transporte (Bluetooth real; en los tests se usa una simulada).
 abstract class HeadphoneTransport {
   Stream<LinkState> get linkState;
 
@@ -17,14 +17,11 @@ abstract class HeadphoneTransport {
 
   Future<void> setAncMode(AncMode mode);
   Future<void> setAncLevel(AncLevel level);
+
+  /// Antiviento: opción que se activa encima del ANC.
+  Future<void> setWindNoise(bool on);
   Future<void> setEqPreset(EqPreset preset);
   Future<void> setCustomEq(List<EqBand> bands);
-
-  /// Diagnóstico: envía bytes tal cual por el canal de control.
-  Future<void> sendRaw(List<int> bytes);
-
-  /// Diagnóstico: registro de lo enviado (">") y recibido ("<") en hex.
-  Stream<String> get log;
 
   void dispose();
 }

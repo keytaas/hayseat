@@ -5,14 +5,13 @@ import Foundation
 // MARK: - Modelos
 
 enum AncModeValue: Int, CaseIterable {
-  case off = 0, anc = 1, transparency = 2, windNoise = 3, adaptive = 4
+  case off = 0, anc = 1, transparency = 2, adaptive = 4
 
   var label: String {
     switch self {
     case .off: return "Apagado"
     case .anc: return "ANC"
     case .transparency: return "Transparencia"
-    case .windNoise: return "Antiviento"
     case .adaptive: return "Adaptativo"
     }
   }
@@ -22,7 +21,6 @@ enum AncModeValue: Int, CaseIterable {
     case .off: return "speaker.wave.1"
     case .anc: return "waveform.slash"
     case .transparency: return "ear"
-    case .windNoise: return "wind"
     case .adaptive: return "wand.and.stars"
     }
   }

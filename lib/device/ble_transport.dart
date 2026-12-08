@@ -11,8 +11,8 @@ import 's40_codec.dart';
 ///
 /// Servicios vistos con nRF Connect en un S40 real (2026-12-06):
 /// - CF00: CF05 (write sin respuesta), CF06 (notify) -> canal de control.
-/// - AE00: AE01/AE02 -> canal Jieli de ACTUALIZACIÓN DE FIRMWARE según el
-///   APK oficial. NUNCA escribir en AE01: podría dañar los audífonos.
+/// - AE00: AE01/AE02 -> canal de ACTUALIZACIÓN DE FIRMWARE.
+///   NUNCA escribir en AE01: podría dañar los audífonos.
 /// VERIFICADO (2026-12-06, iPhone + S40 real): las tramas AA BB CC C0 ... DD EE FF
 /// escritas en CF05 cambian ANC y EQ. CF06 no devuelve respuesta.
 class BleTransport implements HeadphoneTransport {
@@ -22,40 +22,26 @@ class BleTransport implements HeadphoneTransport {
 
   final _link = StreamController<LinkState>.broadcast();
   final _codec = S40Codec();
-  final _rx = <int>[];
   final _found = <String, BleDevice>{};
   BleDevice? _device;
   BleCharacteristic? _write;
   StreamSubscription<bool>? _connSub;
   StreamSubscription<Uint8List>? _notifySub;
 
-  /// Tramas recibidas del dispositivo (para depurar el protocolo).
-  final _frames = StreamController<S40Frame>.broadcast();
-  Stream<S40Frame> get frames => _frames.stream;
-
   @override
   Stream<LinkState> get linkState => _link.stream;
-
-  final _log = StreamController<String>.broadcast();
-  @override
-  Stream<String> get log => _log.stream;
-
-  @override
-  Future<void> sendRaw(List<int> bytes) => _send(Uint8List.fromList(bytes));
 
   @override
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)}) {
     final out = StreamController<List<DeviceInfo>>();
     _found.clear();
     void emit() => out.add([
-          for (final e in _found.values)
-            DeviceInfo(id: e.deviceId, name: _label(e)),
+          for (final e in _found.values) DeviceInfo(id: e.deviceId, name: _label(e)),
         ]);
 
     // Los audífonos ya emparejados en Ajustes de iOS no aparecen en el
     // escaneo: se piden al sistema por sus servicios.
-    UniversalBle.getSystemDevices(withServices: [S40BleChannel.cf00.service])
-        .then((list) {
+    UniversalBle.getSystemDevices(withServices: [S40BleChannel.cf00.service]).then((list) {
       for (final d in list) {
         _found[d.deviceId] = d;
       }
@@ -119,12 +105,12 @@ class BleTransport implements HeadphoneTransport {
       try {
         await device.discoverServices();
         _write = await device.getCharacteristic(channel.write, service: channel.service);
-        // CF06 no responde a estas tramas (verificado): suscripción opcional,
-        // solo para depurar. Si falla, el control sigue funcionando.
+        // CF06 no responde a estas tramas (verificado). Se mantiene la
+        // suscripción como en la app oficial; si falla, el control sigue.
         try {
           await _notifySub?.cancel();
           final notify = await device.getCharacteristic(channel.notify, service: channel.service);
-          _notifySub = notify.onValueReceived.listen(_onData);
+          _notifySub = notify.onValueReceived.listen((_) {});
           await notify.notifications.subscribe();
         } catch (_) {}
       } finally {
@@ -166,14 +152,6 @@ class BleTransport implements HeadphoneTransport {
     await connect(DeviceInfo(id: found.deviceId, name: _label(found)));
   }
 
-  void _onData(Uint8List bytes) {
-    _log.add('< ${_hex(bytes)}');
-    _rx.addAll(bytes);
-    for (final f in S40Codec.parse(_rx)) {
-      _frames.add(f);
-    }
-  }
-
   @override
   Future<void> disconnect() async {
     await _notifySub?.cancel();
@@ -188,17 +166,21 @@ class BleTransport implements HeadphoneTransport {
     final w = _write;
     if (w == null) throw StateError('No conectado');
     await w.write(bytes, withResponse: false);
-    _log.add('> ${_hex(bytes)}');
   }
 
   @override
   Future<void> setAncMode(AncMode mode) => _send(S40Codec.setAncMode(mode, sn: _codec.nextSn()));
 
   @override
-  Future<void> setAncLevel(AncLevel level) => _send(S40Codec.setAncLevel(level, sn: _codec.nextSn()));
+  Future<void> setAncLevel(AncLevel level) =>
+      _send(S40Codec.setAncLevel(level, sn: _codec.nextSn()));
 
   @override
-  Future<void> setEqPreset(EqPreset preset) => _send(S40Codec.setEqPreset(preset, sn: _codec.nextSn()));
+  Future<void> setWindNoise(bool on) => _send(S40Codec.setWindNoise(on, sn: _codec.nextSn()));
+
+  @override
+  Future<void> setEqPreset(EqPreset preset) =>
+      _send(S40Codec.setEqPreset(preset, sn: _codec.nextSn()));
 
   @override
   Future<void> setCustomEq(List<EqBand> bands) async {
@@ -209,8 +191,6 @@ class BleTransport implements HeadphoneTransport {
   @override
   void dispose() {
     _link.close();
-    _frames.close();
-    _log.close();
   }
 }
 
@@ -227,9 +207,6 @@ bool isS40Advertisement(BleDevice d) {
   final name = d.name ?? '';
   return name.toLowerCase().contains('haylou') || name.contains('S40');
 }
-
-String _hex(List<int> b) =>
-    b.map((x) => x.toRadixString(16).padLeft(2, '0')).join(' ').toUpperCase();
 
 String _label(BleDevice d) {
   final n = d.name;

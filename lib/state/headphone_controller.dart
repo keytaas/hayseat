@@ -13,19 +13,16 @@ import 'shared_bridge.dart';
 /// [autoReapply] está activo, se reenvía cada vez que los audífonos se
 /// reconectan. Es la solución al EQ que "se desconfigura" con la app oficial.
 class HeadphoneController extends ChangeNotifier {
-  HeadphoneController(this._transport,
-      {SettingsStore? store, SharedBridge? shared, this.transportFactory})
+  HeadphoneController(this._transport, {SettingsStore? store, SharedBridge? shared})
       : _store = store ?? MemorySettingsStore(),
         _shared = shared ?? NoopSharedBridge() {
     _listen();
   }
 
-  HeadphoneTransport _transport;
+  final HeadphoneTransport _transport;
   final SettingsStore _store;
   final SharedBridge _shared;
 
-  /// Crea el transporte real o el simulado (si es null no se cambia).
-  final HeadphoneTransport Function(bool simulated)? transportFactory;
   Timer? _eqTimer;
 
   /// Cada cuánto se reenvía el EQ mientras hay conexión, por si el
@@ -46,14 +43,15 @@ class HeadphoneController extends ChangeNotifier {
 
   /// Preset personalizado activo (null = EQ personalizado sin guardar).
   String? activeCustomId;
-  bool simulated = false;
   bool keepEqAlive = true;
+
+  /// Antiviento (solo tiene efecto con el ANC activo).
+  bool windNoise = false;
   String? error;
 
-  /// Id común con el widget: "f:<código>" de fábrica, "c:<id>" personalizado.
-  String get activePresetId => eqPreset == EqPreset.custom
-      ? 'c:${activeCustomId ?? ''}'
-      : 'f:${eqPreset.code}';
+  /// Id común con el widget: `f:<código>` de fábrica, `c:<id>` personalizado.
+  String get activePresetId =>
+      eqPreset == EqPreset.custom ? 'c:${activeCustomId ?? ''}' : 'f:${eqPreset.code}';
 
   HeadphoneTransport get transport => _transport;
 
@@ -67,14 +65,12 @@ class HeadphoneController extends ChangeNotifier {
     lastDeviceId = s.lastDeviceId;
     customPresets = s.customPresets;
     activeCustomId = s.activeCustomId;
-    simulated = s.simulated;
     keepEqAlive = s.keepEqAlive;
+    windNoise = s.windNoise;
     final g = s.bandGains;
     if (g != null) _setGains(g);
     await pullShared();
     await _pushShared();
-    final f = transportFactory;
-    if (f != null) await useTransport(f(simulated));
     _shared.onAudioStarted(reapplyEq);
     await _shared.setKeepAlive(keepEqAlive);
     notifyListeners();
@@ -100,15 +96,6 @@ class HeadphoneController extends ChangeNotifier {
     } else {
       await reapplyEq();
     }
-  }
-
-  Future<void> setSimulated(bool v) async {
-    simulated = v;
-    final f = transportFactory;
-    if (f != null) await useTransport(f(v));
-    notifyListeners();
-    await _persist();
-    await autoConnect();
   }
 
   Future<void> setKeepEqAlive(bool v) async {
@@ -202,7 +189,10 @@ class HeadphoneController extends ChangeNotifier {
   }
 
   Future<void> deleteCustomPreset(String id) async {
-    customPresets = [for (final c in customPresets) if (c.id != id) c];
+    customPresets = [
+      for (final c in customPresets)
+        if (c.id != id) c
+    ];
     if (activeCustomId == id) activeCustomId = null;
     notifyListeners();
     await _persist();
@@ -221,18 +211,6 @@ class HeadphoneController extends ChangeNotifier {
         _eqTimer?.cancel();
       }
     });
-  }
-
-  /// Cambia entre simulado y real (desconecta el anterior).
-  Future<void> useTransport(HeadphoneTransport t) async {
-    await _transport.disconnect();
-    await _sub?.cancel();
-    _transport.dispose();
-    _transport = t;
-    devices = const [];
-    link = LinkState.disconnected;
-    _listen();
-    notifyListeners();
   }
 
   Future<void> scan() async {
@@ -265,6 +243,7 @@ class HeadphoneController extends ChangeNotifier {
     await _run(() async {
       await _transport.setAncMode(ancMode);
       if (ancMode == AncMode.anc) await _transport.setAncLevel(ancLevel);
+      if (ancMode == AncMode.anc && windNoise) await _transport.setWindNoise(true);
       if (eqPreset == EqPreset.custom) {
         await _transport.setCustomEq(bands);
       } else {
@@ -283,10 +262,25 @@ class HeadphoneController extends ChangeNotifier {
     final prev = ancMode;
     ancMode = m;
     notifyListeners();
-    if (await _run(() => _transport.setAncMode(m))) {
+    if (await _run(() async {
+      await _transport.setAncMode(m);
+      if (m == AncMode.anc && windNoise) await _transport.setWindNoise(true);
+    })) {
       await _persist();
     } else {
       ancMode = prev;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setWindNoise(bool v) async {
+    final prev = windNoise;
+    windNoise = v;
+    notifyListeners();
+    if (await _run(() => _transport.setWindNoise(v))) {
+      await _persist();
+    } else {
+      windNoise = prev;
       notifyListeners();
     }
   }
@@ -324,8 +318,7 @@ class HeadphoneController extends ChangeNotifier {
   /// Mueve un slider (solo local, se envía con [applyCustomEq]).
   void setBandGain(int index, double gain) {
     bands = [
-      for (var i = 0; i < bands.length; i++)
-        i == index ? bands[i].copyWith(gain: gain) : bands[i],
+      for (var i = 0; i < bands.length; i++) i == index ? bands[i].copyWith(gain: gain) : bands[i],
     ];
     notifyListeners();
   }
@@ -351,8 +344,8 @@ class HeadphoneController extends ChangeNotifier {
         autoReapply: autoReapply,
         customPresets: customPresets,
         activeCustomId: activeCustomId,
-        simulated: simulated,
         keepEqAlive: keepEqAlive,
+        windNoise: windNoise,
       );
 
   Future<void> _persist() async {
