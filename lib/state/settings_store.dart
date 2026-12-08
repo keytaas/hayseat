@@ -18,6 +18,7 @@ class SavedSettings {
     this.customPresets = const [],
     this.activeCustomId,
     this.keepEqAlive = true,
+    this.windNoise = false,
   });
 
   final String? lastDeviceId;
@@ -29,6 +30,7 @@ class SavedSettings {
   final List<CustomPreset> customPresets;
   final String? activeCustomId;
   final bool keepEqAlive;
+  final bool windNoise;
 }
 
 abstract class SettingsStore {
@@ -65,6 +67,7 @@ class PrefsSettingsStore implements SettingsStore {
       customPresets: _decodePresets(p.getString('${_k}customPresets')),
       activeCustomId: p.getString('${_k}activeCustomId'),
       keepEqAlive: p.getBool('${_k}keepEqAlive') ?? true,
+      windNoise: p.getBool('${_k}windNoise') ?? false,
     );
   }
 
@@ -82,6 +85,7 @@ class PrefsSettingsStore implements SettingsStore {
     await p.setString('${_k}customPresets', encodePresets(s.customPresets));
     await p.remove('${_k}simulated'); // ajuste del antiguo modo de prueba
     await p.setBool('${_k}keepEqAlive', s.keepEqAlive);
+    await p.setBool('${_k}windNoise', s.windNoise);
     if (s.activeCustomId == null) {
       await p.remove('${_k}activeCustomId');
     } else {

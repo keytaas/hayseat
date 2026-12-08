@@ -1,9 +1,9 @@
-/// Modos ANC del S40 (atributo 0x04 de SET_DEVICE_INFO).
+/// Modos ANC del S40 (atributo 0x04 de SET_DEVICE_INFO). El antiviento no es
+/// un modo: es un interruptor aparte (atributo 0x0C) que actúa sobre el ANC.
 enum AncMode {
   off(0, 'Apagado'),
   anc(1, 'ANC'),
   transparency(2, 'Transparencia'),
-  windNoise(3, 'Antiviento'),
   adaptive(4, 'Adaptativo');
 
   const AncMode(this.code, this.label);

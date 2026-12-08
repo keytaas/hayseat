@@ -74,4 +74,19 @@ void main() {
     expect(t.sentFrames.last, 'AA 01');
     expect(lines, ['> AA 01']);
   });
+
+  test('antiviento se envía, se guarda y se reaplica con el ANC', () async {
+    final store = MemorySettingsStore();
+    final t = FakeTransport(latency: Duration.zero);
+    final c = HeadphoneController(t, store: store)..autoReapply = false;
+    await c.connect(const DeviceInfo(id: 'x', name: 'x'));
+    await Future<void>.delayed(Duration.zero);
+    await c.setAncMode(AncMode.anc);
+    await c.setWindNoise(true);
+    expect(t.sentFrames.last, endsWith('02 0C 01 DD EE FF'));
+    expect(store.value.windNoise, isTrue);
+    t.sentFrames.clear();
+    await c.reapplyAll();
+    expect(t.sentFrames.any((f) => f.endsWith('02 0C 01 DD EE FF')), isTrue);
+  });
 }

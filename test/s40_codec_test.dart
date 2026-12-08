@@ -59,4 +59,9 @@ void main() {
     expect(more.single.cmd, 0x08);
     expect(buf, isEmpty);
   });
+
+  test('antiviento es el atributo 0x0C de SET_DEVICE_INFO', () {
+    expect(hex(S40Codec.setWindNoise(true)), 'AA BB CC C0 08 00 04 00 02 0C 01 DD EE FF');
+    expect(hex(S40Codec.setWindNoise(false)), 'AA BB CC C0 08 00 04 00 02 0C 00 DD EE FF');
+  });
 }

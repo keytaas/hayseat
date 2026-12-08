@@ -12,7 +12,6 @@ const _ancIcons = {
   AncMode.off: Icons.power_settings_new_rounded,
   AncMode.anc: Icons.noise_aware_rounded,
   AncMode.transparency: Icons.hearing_rounded,
-  AncMode.windNoise: Icons.air_rounded,
   AncMode.adaptive: Icons.auto_awesome_rounded,
 };
 
@@ -20,7 +19,6 @@ const _ancShort = {
   AncMode.off: 'Apagado',
   AncMode.anc: 'ANC',
   AncMode.transparency: 'Ambiente',
-  AncMode.windNoise: 'Viento',
   AncMode.adaptive: 'Adaptativo',
 };
 
@@ -55,6 +53,7 @@ class HomePage extends StatelessWidget {
                   child: HeroHeader(
                     link: c.link,
                     mode: c.ancMode,
+                    wind: c.windNoise,
                     trailing: _HeroAction(controller: c),
                   ),
                 ),
@@ -102,6 +101,11 @@ class HomePage extends StatelessWidget {
                                       ],
                                       selected: c.ancLevel,
                                       onChanged: connected ? c.setAncLevel : null,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _WindToggle(
+                                      value: c.windNoise,
+                                      onChanged: connected ? c.setWindNoise : null,
                                     ),
                                   ],
                                 ),
@@ -156,6 +160,38 @@ class HomePage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Interruptor de antiviento: va encima del ANC, no es un modo aparte.
+class _WindToggle extends StatelessWidget {
+  const _WindToggle({required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      decoration: BoxDecoration(
+        color: value ? cs.primaryContainer : cs.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: SwitchListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        secondary: AnimatedRotation(
+          turns: value ? 1 : 0,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOutBack,
+          child: Icon(Icons.air_rounded, color: value ? cs.primary : cs.onSurfaceVariant),
+        ),
+        title: const Text('Antiviento', style: TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: const Text('Reduce el ruido del viento con el ANC activo'),
+        value: value,
+        onChanged: onChanged,
+      ),
     );
   }
 }

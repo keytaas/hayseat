@@ -19,6 +19,8 @@ class S40Codec {
   static const int cmdGetDeviceConfig = 0xF3;
 
   static const int attrAncMode = 0x04;
+  /// Antiviento ("抗风噪模式" en el APK): interruptor 01/00 sobre el ANC.
+  static const int attrWindNoise = 0x0C;
   static const int cfgEqPreset = 0x0007;
   static const int cfgAncLevel = 0x000B;
 
@@ -47,6 +49,9 @@ class S40Codec {
 
   static Uint8List setAncMode(AncMode mode, {int sn = 0}) =>
       frame(cmdSetDeviceInfo, [0x02, attrAncMode, mode.code], sn: sn);
+
+  static Uint8List setWindNoise(bool on, {int sn = 0}) =>
+      frame(cmdSetDeviceInfo, [0x02, attrWindNoise, on ? 0x01 : 0x00], sn: sn);
 
   static Uint8List setAncLevel(AncLevel level, {int sn = 0}) => frame(
       cmdSetDeviceConfig,
