@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecualizador de los audífonos **Haylou S40**, sin depender de la app oficial. Hecha con Flutter. (En el código el proyecto se llama internamente `hayseat`.)
+App para **iPhone** y **Android** (y Windows) que controla la cancelación de ruido y el ecualizador de los audífonos **Haylou S40**, sin depender de la app oficial. Hecha con Flutter. (En el código el proyecto se llama internamente `hayseat`.)
 
 > **Proyecto no oficial.** HigSet-40 no está afiliado, respaldado ni patrocinado por Haylou. Haylou es una marca de su propietario; «Haylou S40» se menciona solo para indicar con qué audífonos es compatible. Úsala bajo tu propia responsabilidad.
 
@@ -15,21 +15,31 @@ App para **iPhone** (y Windows) que controla la cancelación de ruido y el ecual
 - Diseño azul con animaciones y **modo oscuro automático**, también en el icono y la pantalla de arranque.
 
 ## Instalar en iPhone (sin Mac)
-1. Descarga `HigSet-40-ios-unsigned` de la última compilación correcta en [Actions](../../actions) (hay que iniciar sesión en GitHub). Dentro está el `.ipa`.
+1. Descarga `HigSet-40-unsigned.ipa` de la [última versión publicada](../../releases/latest).
 2. Instálalo con [SideStore](https://sidestore.io), que lo firma con tu Apple ID. Con un Apple ID gratuito, el widget ocupa un App ID adicional.
 3. Empareja el S40 en **Ajustes → Bluetooth** y abre HigSet-40. La app lo encuentra y recuerda los audífonos para las siguientes veces.
+
+## Instalar en Android
+1. Descarga `HigSet-40.apk` de la [última versión publicada](../../releases/latest) y ábrelo en el teléfono (permite instalar apps desde el navegador o el gestor de archivos si te lo pide).
+2. Empareja el S40 en **Ajustes → Bluetooth**, abre HigSet-40 y pulsa buscar: aparecen tus audífonos emparejados.
+3. El único permiso que pide es **Dispositivos cercanos**. Nunca pide la ubicación.
+
+Aún sin probar en un Android real.
 
 ## Compilar
 El workflow `.github/workflows/build.yml` pasa los tests y genera:
 - `HigSet-40-ios-unsigned`: `.ipa` sin firmar (macOS runner).
+- `HigSet-40-android`: `HigSet-40.apk` (la compilación falla si el APK acabara con algún permiso de ubicación).
 - `HigSet-40-windows`: carpeta con el `.exe`.
 
-Las carpetas `ios/` y `windows/` no están en el repositorio: el workflow las crea con `flutter create` y añade lo que hay en `ios_extra/` (widget, atajos, icono y pantalla de arranque) con `ci/add_widget.rb`.
+Al publicar una versión en GitHub (etiqueta `v*`) se le adjuntan el APK y el IPA automáticamente.
+
+La carpeta `android/` sí está en el repositorio. Las carpetas `ios/` y `windows/` no: el workflow las crea con `flutter create` y añade lo que hay en `ios_extra/` (widget, atajos, icono y pantalla de arranque) con `ci/add_widget.rb`.
 
 En local: `flutter pub get && flutter test`.
 
 ## Cómo funciona
-El S40 expone un servicio BLE `CF00`; la app escribe tramas `AA BB CC C0 … DD EE FF` en la característica `CF05`. El servicio `AE00` es de actualización de firmware y **la app nunca escribe ahí**. El formato está documentado en `lib/device/s40_codec.dart` y se obtuvo por ingeniería inversa con fines de interoperabilidad. No incluye código ni recursos de la app oficial: la ilustración de los audífonos y el icono son propios.
+El S40 expone un servicio BLE `CF00`; la app escribe tramas `AA BB CC C0 … DD EE FF` en la característica `CF05`. El servicio `AE00` es de actualización de firmware y **la app nunca escribe ahí**. En **Android** las mismas tramas van por Bluetooth clásico SPP/RFCOMM (UUID `0000FD3D-…`), el canal que usa la app oficial en Android, porque el S40 deja de anunciarse por BLE mientras está conectado para el audio. El formato está documentado en `lib/device/s40_codec.dart` y se obtuvo por ingeniería inversa con fines de interoperabilidad. No incluye código ni recursos de la app oficial: la ilustración de los audífonos y el icono son propios.
 
 | Función | Trama (datos) |
 |---|---|
@@ -43,11 +53,12 @@ El S40 expone un servicio BLE `CF00`; la app escribe tramas `AA BB CC C0 … DD 
 Sin verificar aún en el dispositivo: el antiviento, la batería y el EQ personalizado.
 
 ## Estructura
-- `lib/device/`: transporte BLE y codificador de tramas.
+- `lib/device/`: transportes BLE (iOS) y SPP (Android) y codificador de tramas.
 - `lib/state/`: estado, guardado de ajustes y puente con el widget.
 - `lib/ui/`: pantallas, tema y componentes animados.
 - `ios_extra/`: widget, Centro de control, atajos, icono y pantalla de arranque (Swift).
-- `packages/hayseat_shared/`: plugin que comparte estado con el widget vía App Group.
+- `packages/hayseat_shared/`: plugin nativo: comparte estado con el widget de iOS vía App Group y lleva el canal Bluetooth SPP de Android.
+- `android/`: proyecto Android (icono, pantalla de arranque y permisos).
 
 ## Licencia
 [MIT](LICENSE).
