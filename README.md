@@ -4,7 +4,8 @@ Control de modos ANC y ecualizador para audífonos **Haylou S40**, en iOS (prior
 
 ## Estado
 - Interfaz completa: modos ANC, nivel de ANC, presets de EQ y EQ personalizado de 5 bandas.
-- **Modo simulado** activado por defecto: muestra las tramas que se enviarían, sin necesitar los audífonos.
+- Diseño azul con animaciones (portada con ondas según el modo ANC, selector deslizante, curva de EQ arrastrable) y **modo oscuro automático** que sigue al sistema, también en el icono (iOS 18+) y la pantalla de arranque (`ios_extra/Assets.xcassets`, `ios_extra/LaunchScreen.storyboard`).
+- Solo Bluetooth real; el transporte simulado vive en `test/support/` para los tests.
 - Codificador de tramas S40 según el APK oficial (`lib/device/s40_codec.dart`), con tests.
 - **Bluetooth real (`BleTransport`)**: usa el servicio CF00: escribir las tramas en CF05 cambia ANC y EQ (**verificado en un S40 real**). CF06 no responde. **AE00/AE01 es el canal de actualización de firmware: la app nunca escribe ahí.**
 - **El EQ no se pierde**: los ajustes se guardan en el teléfono y se reenvían cada vez que los audífonos se reconectan. En iOS, el modo `bluetooth-central` permite que el sistema despierte la app en segundo plano para hacerlo.

@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import '../domain/models.dart';
-import 's40_codec.dart';
-import 'headphone_transport.dart';
+import 'package:hayseat/domain/models.dart';
+import 'package:hayseat/device/s40_codec.dart';
+import 'package:hayseat/device/headphone_transport.dart';
 
 /// Audífonos simulados: responden con latencia y registran las tramas que
 /// se enviarían al S40 real, para revisarlas sin el dispositivo.

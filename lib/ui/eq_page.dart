@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../state/headphone_controller.dart';
+import 'widgets/eq_curve.dart';
 
 class EqPage extends StatelessWidget {
   const EqPage({super.key, required this.controller});
   final HeadphoneController controller;
-
-  static String _freq(int hz) => hz >= 1000 ? '${hz ~/ 1000}k' : '$hz';
 
   @override
   Widget build(BuildContext context) {
@@ -14,62 +13,62 @@ class EqPage extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final c = controller;
+        final cs = Theme.of(context).colorScheme;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Ecualizador personalizado'),
+            title: const Text('Ecualizador'),
             actions: [
               IconButton(
                   tooltip: 'Restablecer',
-                  icon: const Icon(Icons.restart_alt),
+                  icon: const Icon(Icons.restart_alt_rounded),
                   onPressed: c.resetBands),
             ],
           ),
-          body: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(children: [
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (var i = 0; i < c.bands.length; i++)
-                      Column(children: [
-                        Text('${c.bands[i].gain >= 0 ? '+' : ''}${c.bands[i].gain.toStringAsFixed(0)} dB'),
-                        Expanded(
-                          child: RotatedBox(
-                            quarterTurns: 3,
-                            child: Slider(
-                              min: -6,
-                              max: 6,
-                              divisions: 12,
-                              value: c.bands[i].gain,
-                              onChanged: (v) => c.setBandGain(i, v),
-                            ),
-                          ),
-                        ),
-                        Text(_freq(c.bands[i].frequency)),
-                      ]),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(children: [
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Arrastre cada punto hacia arriba o abajo (−6 a +6 dB).',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: cs.onSurfaceVariant)),
+                const SizedBox(height: 16),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.star_border),
-                    label: const Text('Guardar preset'),
-                    onPressed: () => _savePreset(context, c),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+                      child: EqCurveEditor(bands: c.bands, onChanged: c.setBandGain),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.check),
-                    label: const Text('Aplicar'),
-                    onPressed: c.applyCustomEq,
+                const SizedBox(height: 16),
+                const SizedBox(height: 20),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                      icon: const Icon(Icons.star_outline_rounded),
+                      label: const Text('Guardar preset'),
+                      onPressed: () => _savePreset(context, c),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                      icon: const Icon(Icons.check_rounded),
+                      label: const Text('Aplicar'),
+                      onPressed: () async {
+                        await c.applyCustomEq();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('EQ personalizado aplicado')));
+                        }
+                      },
+                    ),
+                  ),
+                ]),
               ]),
-            ]),
+            ),
           ),
         );
       },
@@ -99,8 +98,8 @@ Future<void> _savePreset(BuildContext context, HeadphoneController c) async {
   if (name != null) {
     await c.saveCustomPreset(name);
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Preset «${name.trim().isEmpty ? 'Mi EQ' : name.trim()}» guardado')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Preset «${name.trim().isEmpty ? 'Mi EQ' : name.trim()}» guardado')));
     }
   }
 }
