@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '../domain/models.dart';
 
-/// Capa de transporte intercambiable: simulada o Bluetooth real.
+/// Capa de transporte (Bluetooth real; en los tests se usa una simulada).
 abstract class HeadphoneTransport {
   Stream<LinkState> get linkState;
 

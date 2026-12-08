@@ -65,7 +65,7 @@ struct HaySeatWidgetView: View {
         Label("Cambiar", systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .tint(.pink)
+      .tint(.blue)
     }
   }
 
@@ -81,7 +81,7 @@ struct HaySeatWidgetView: View {
             .frame(maxWidth: .infinity)
           }
           .buttonStyle(.bordered)
-          .tint(entry.anc == m ? .pink : .gray)
+          .tint(entry.anc == m ? .blue : .gray)
         }
       }
       HStack(spacing: 6) {
@@ -90,7 +90,7 @@ struct HaySeatWidgetView: View {
             Text(p.name).font(.caption).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
           }
           .buttonStyle(.bordered)
-          .tint(entry.presetId == p.id ? .pink : .gray)
+          .tint(entry.presetId == p.id ? .blue : .gray)
         }
       }
     }

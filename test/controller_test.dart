@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hayseat/device/fake_transport.dart';
+import 'support/fake_transport.dart';
 import 'package:hayseat/domain/models.dart';
 import 'package:hayseat/state/headphone_controller.dart';
 import 'package:hayseat/state/settings_store.dart';

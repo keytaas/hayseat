@@ -1,26 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hayseat/device/fake_transport.dart';
+import 'support/fake_transport.dart';
 import 'package:hayseat/domain/models.dart';
 import 'package:hayseat/state/headphone_controller.dart';
 import 'package:hayseat/state/settings_store.dart';
 import 'package:hayseat/state/shared_bridge.dart';
 
 void main() {
-  test('recuerda el modo real/simulado y crea el transporte correcto', () async {
-    final store = MemorySettingsStore()..value = const SavedSettings(simulated: true);
-    final made = <bool>[];
-    final c = HeadphoneController(FakeTransport(), store: store, transportFactory: (sim) {
-      made.add(sim);
-      return FakeTransport(latency: Duration.zero);
-    });
-    await c.init();
-    expect(c.simulated, isTrue);
-    expect(made, [true]);
-    await c.setSimulated(false);
-    expect(made, [true, false]);
-    expect(store.value.simulated, isFalse);
-  });
-
   test('al abrir, reconecta y reenvía el EQ guardado sin buscar', () async {
     final store = MemorySettingsStore()
       ..value = const SavedSettings(lastDeviceId: 'abc', eqPreset: EqPreset.bass);

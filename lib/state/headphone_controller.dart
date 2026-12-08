@@ -14,18 +14,16 @@ import 'shared_bridge.dart';
 /// reconectan. Es la solución al EQ que "se desconfigura" con la app oficial.
 class HeadphoneController extends ChangeNotifier {
   HeadphoneController(this._transport,
-      {SettingsStore? store, SharedBridge? shared, this.transportFactory})
+      {SettingsStore? store, SharedBridge? shared})
       : _store = store ?? MemorySettingsStore(),
         _shared = shared ?? NoopSharedBridge() {
     _listen();
   }
 
-  HeadphoneTransport _transport;
+  final HeadphoneTransport _transport;
   final SettingsStore _store;
   final SharedBridge _shared;
 
-  /// Crea el transporte real o el simulado (si es null no se cambia).
-  final HeadphoneTransport Function(bool simulated)? transportFactory;
   Timer? _eqTimer;
 
   /// Cada cuánto se reenvía el EQ mientras hay conexión, por si el
@@ -46,7 +44,6 @@ class HeadphoneController extends ChangeNotifier {
 
   /// Preset personalizado activo (null = EQ personalizado sin guardar).
   String? activeCustomId;
-  bool simulated = false;
   bool keepEqAlive = true;
   String? error;
 
@@ -67,14 +64,11 @@ class HeadphoneController extends ChangeNotifier {
     lastDeviceId = s.lastDeviceId;
     customPresets = s.customPresets;
     activeCustomId = s.activeCustomId;
-    simulated = s.simulated;
     keepEqAlive = s.keepEqAlive;
     final g = s.bandGains;
     if (g != null) _setGains(g);
     await pullShared();
     await _pushShared();
-    final f = transportFactory;
-    if (f != null) await useTransport(f(simulated));
     _shared.onAudioStarted(reapplyEq);
     await _shared.setKeepAlive(keepEqAlive);
     notifyListeners();
@@ -100,15 +94,6 @@ class HeadphoneController extends ChangeNotifier {
     } else {
       await reapplyEq();
     }
-  }
-
-  Future<void> setSimulated(bool v) async {
-    simulated = v;
-    final f = transportFactory;
-    if (f != null) await useTransport(f(v));
-    notifyListeners();
-    await _persist();
-    await autoConnect();
   }
 
   Future<void> setKeepEqAlive(bool v) async {
@@ -221,18 +206,6 @@ class HeadphoneController extends ChangeNotifier {
         _eqTimer?.cancel();
       }
     });
-  }
-
-  /// Cambia entre simulado y real (desconecta el anterior).
-  Future<void> useTransport(HeadphoneTransport t) async {
-    await _transport.disconnect();
-    await _sub?.cancel();
-    _transport.dispose();
-    _transport = t;
-    devices = const [];
-    link = LinkState.disconnected;
-    _listen();
-    notifyListeners();
   }
 
   Future<void> scan() async {
@@ -351,7 +324,6 @@ class HeadphoneController extends ChangeNotifier {
         autoReapply: autoReapply,
         customPresets: customPresets,
         activeCustomId: activeCustomId,
-        simulated: simulated,
         keepEqAlive: keepEqAlive,
       );
 
