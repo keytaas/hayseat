@@ -9,8 +9,10 @@ import 's40_art.dart';
 /// Portada animada: los audífonos en el centro y ondas que muestran el modo
 /// (hacia dentro = ANC, hacia fuera = transparencia, etc.).
 class HeroHeader extends StatefulWidget {
-  const HeroHeader({super.key, required this.link, required this.mode, this.trailing});
+  const HeroHeader(
+      {super.key, required this.link, required this.mode, this.wind = false, this.trailing});
   final LinkState link;
+  final bool wind;
   final AncMode mode;
   final Widget? trailing;
 
@@ -36,9 +38,8 @@ class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateM
 
   String get _modeText => switch (widget.mode) {
         AncMode.off => 'Sonido normal',
-        AncMode.anc => 'Cancelación activa',
+        AncMode.anc => widget.wind ? 'Cancelación activa · antiviento' : 'Cancelación activa',
         AncMode.transparency => 'Escuchando el entorno',
-        AncMode.windNoise => 'Reducción de viento',
         AncMode.adaptive => 'Se ajusta a tu entorno',
       };
 
@@ -66,7 +67,7 @@ class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateM
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 600),
               child: AnimatedBuilder(
-                key: ValueKey('${widget.link}${widget.mode}'),
+                key: ValueKey('${widget.link}${widget.mode}${widget.wind}'),
                 animation: _t,
                 builder: (_, __) => CustomPaint(
                   size: Size.infinite,
@@ -74,6 +75,7 @@ class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateM
                     t: _t.value,
                     mode: connected ? widget.mode : null,
                     connecting: widget.link == LinkState.connecting,
+                    wind: widget.wind,
                   ),
                 ),
               ),
@@ -145,8 +147,8 @@ class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateM
                 ]),
                 const SizedBox(height: 2),
                 const Text('Haylou S40',
-                    style: TextStyle(
-                        color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                    style:
+                        TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   child: Text(
@@ -166,8 +168,9 @@ class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateM
 }
 
 class _WavesPainter extends CustomPainter {
-  _WavesPainter({required this.t, required this.mode, required this.connecting});
+  _WavesPainter({required this.t, required this.mode, required this.connecting, this.wind = false});
   final double t;
+  final bool wind;
   final AncMode? mode;
   final bool connecting;
 
@@ -215,7 +218,10 @@ class _WavesPainter extends CustomPainter {
               ..shader = RadialGradient(colors: [
                 Colors.white.withValues(alpha: 0.0),
                 Colors.white.withValues(alpha: 0.10 + 0.08 * pulse),
-              ], stops: const [0.75, 1]).createShader(Rect.fromCircle(center: c, radius: 96)));
+              ], stops: const [
+                0.75,
+                1
+              ]).createShader(Rect.fromCircle(center: c, radius: 96)));
         p
           ..strokeWidth = 2.5 + 1.5 * pulse
           ..color = Colors.white.withValues(alpha: 0.55 + 0.25 * pulse);
@@ -236,6 +242,8 @@ class _WavesPainter extends CustomPainter {
           dot.color = Colors.white.withValues(alpha: 0.55 * math.sin(f * math.pi));
           canvas.drawCircle(o, 1.8 + (i % 3) * 0.6, dot);
         }
+        // Antiviento encendido: corrientes de aire sobre el escudo.
+        if (wind) _paintWind(canvas, size, c, Paint()..style = PaintingStyle.stroke);
       case AncMode.transparency:
         // El sonido de fuera entra: arcos a ambos lados que avanzan hacia
         // los audífonos, sobre ondas suaves que se abren.
@@ -257,36 +265,6 @@ class _WavesPainter extends CustomPainter {
             canvas.drawArc(Rect.fromCircle(center: c, radius: r), side - 0.45, 0.9, false, p);
           }
         }
-      case AncMode.windNoise:
-        // Corrientes de aire que se calman al llegar a los audífonos.
-        p
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round;
-        for (var row = 0; row < 6; row++) {
-          final y = size.height * (0.06 + row * 0.12);
-          final path = Path();
-          for (double x = 0; x <= size.width; x += 6) {
-            final near = (1 - ((x - c.dx).abs() / (size.width / 2))).clamp(0.0, 1.0);
-            final damp = 1 - near * 0.9;
-            final yy = y + math.sin(x / 26 + t * 4 * math.pi + row) * 10 * damp;
-            x == 0 ? path.moveTo(x, yy) : path.lineTo(x, yy);
-          }
-          canvas.drawPath(path, p..color = Colors.white.withValues(alpha: 0.2));
-        }
-        // Ráfagas que cruzan.
-        for (var i = 0; i < 5; i++) {
-          final f = (t * 1.3 + i / 5) % 1;
-          final x = -60 + (size.width + 120) * f;
-          final y = size.height * (0.12 + 0.13 * i);
-          p
-            ..strokeWidth = 3
-            ..color = Colors.white.withValues(alpha: 0.5 * math.sin(f * math.pi));
-          canvas.drawLine(Offset(x, y), Offset(x + 40, y), p);
-        }
-        p
-          ..strokeWidth = 2
-          ..color = Colors.white.withValues(alpha: 0.4);
-        canvas.drawCircle(c, 92, p);
       case AncMode.adaptive:
         // Arcos que giran a distinto ritmo, como un radar que se ajusta.
         p.strokeCap = StrokeCap.round;
@@ -299,14 +277,42 @@ class _WavesPainter extends CustomPainter {
             ..strokeWidth = 3.5 - i
             ..color = Colors.white.withValues(alpha: 0.35 + 0.35 * k);
           for (var j = 0; j < 3; j++) {
-            canvas.drawArc(Rect.fromCircle(center: c, radius: r),
-                start + j * 2 * math.pi / 3, 0.9 + 0.5 * k, false, p);
+            canvas.drawArc(Rect.fromCircle(center: c, radius: r), start + j * 2 * math.pi / 3,
+                0.9 + 0.5 * k, false, p);
           }
         }
     }
   }
 
+  void _paintWind(Canvas canvas, Size size, Offset c, Paint p) {
+    // Corrientes de aire que se calman al llegar a los audífonos.
+    p
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (var row = 0; row < 6; row++) {
+      final y = size.height * (0.06 + row * 0.12);
+      final path = Path();
+      for (double x = 0; x <= size.width; x += 6) {
+        final near = (1 - ((x - c.dx).abs() / (size.width / 2))).clamp(0.0, 1.0);
+        final damp = 1 - near * 0.9;
+        final yy = y + math.sin(x / 26 + t * 4 * math.pi + row) * 10 * damp;
+        x == 0 ? path.moveTo(x, yy) : path.lineTo(x, yy);
+      }
+      canvas.drawPath(path, p..color = Colors.white.withValues(alpha: 0.2));
+    }
+    // Ráfagas que cruzan.
+    for (var i = 0; i < 5; i++) {
+      final f = (t * 1.3 + i / 5) % 1;
+      final x = -60 + (size.width + 120) * f;
+      final y = size.height * (0.12 + 0.13 * i);
+      p
+        ..strokeWidth = 3
+        ..color = Colors.white.withValues(alpha: 0.5 * math.sin(f * math.pi));
+      canvas.drawLine(Offset(x, y), Offset(x + 40, y), p);
+    }
+  }
+
   @override
   bool shouldRepaint(_WavesPainter old) =>
-      old.t != t || old.mode != mode || old.connecting != connecting;
+      old.t != t || old.mode != mode || old.wind != wind || old.connecting != connecting;
 }

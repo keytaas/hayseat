@@ -3,12 +3,12 @@ import AppIntents
 import WidgetKit
 
 enum AncModeAppEnum: Int, AppEnum {
-  case off = 0, anc = 1, transparency = 2, windNoise = 3, adaptive = 4
+  case off = 0, anc = 1, transparency = 2, adaptive = 4
 
   static var typeDisplayRepresentation: TypeDisplayRepresentation = "Modo ANC"
   static var caseDisplayRepresentations: [AncModeAppEnum: DisplayRepresentation] = [
     .off: "Apagado", .anc: "ANC", .transparency: "Transparencia",
-    .windNoise: "Antiviento", .adaptive: "Adaptativo",
+    .adaptive: "Adaptativo",
   ]
 
   var value: AncModeValue { AncModeValue(rawValue: rawValue) ?? .off }

@@ -45,6 +45,9 @@ class HeadphoneController extends ChangeNotifier {
   /// Preset personalizado activo (null = EQ personalizado sin guardar).
   String? activeCustomId;
   bool keepEqAlive = true;
+
+  /// Antiviento (solo tiene efecto con el ANC activo).
+  bool windNoise = false;
   String? error;
 
   /// Id común con el widget: "f:<código>" de fábrica, "c:<id>" personalizado.
@@ -65,6 +68,7 @@ class HeadphoneController extends ChangeNotifier {
     customPresets = s.customPresets;
     activeCustomId = s.activeCustomId;
     keepEqAlive = s.keepEqAlive;
+    windNoise = s.windNoise;
     final g = s.bandGains;
     if (g != null) _setGains(g);
     await pullShared();
@@ -238,6 +242,7 @@ class HeadphoneController extends ChangeNotifier {
     await _run(() async {
       await _transport.setAncMode(ancMode);
       if (ancMode == AncMode.anc) await _transport.setAncLevel(ancLevel);
+      if (ancMode == AncMode.anc && windNoise) await _transport.setWindNoise(true);
       if (eqPreset == EqPreset.custom) {
         await _transport.setCustomEq(bands);
       } else {
@@ -256,10 +261,25 @@ class HeadphoneController extends ChangeNotifier {
     final prev = ancMode;
     ancMode = m;
     notifyListeners();
-    if (await _run(() => _transport.setAncMode(m))) {
+    if (await _run(() async {
+      await _transport.setAncMode(m);
+      if (m == AncMode.anc && windNoise) await _transport.setWindNoise(true);
+    })) {
       await _persist();
     } else {
       ancMode = prev;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setWindNoise(bool v) async {
+    final prev = windNoise;
+    windNoise = v;
+    notifyListeners();
+    if (await _run(() => _transport.setWindNoise(v))) {
+      await _persist();
+    } else {
+      windNoise = prev;
       notifyListeners();
     }
   }
@@ -325,6 +345,7 @@ class HeadphoneController extends ChangeNotifier {
         customPresets: customPresets,
         activeCustomId: activeCustomId,
         keepEqAlive: keepEqAlive,
+        windNoise: windNoise,
       );
 
   Future<void> _persist() async {

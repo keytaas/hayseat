@@ -78,6 +78,9 @@ class FakeTransport implements HeadphoneTransport {
   Future<void> setAncLevel(AncLevel level) => _send(S40Codec.setAncLevel(level, sn: _codec.nextSn()));
 
   @override
+  Future<void> setWindNoise(bool on) => _send(S40Codec.setWindNoise(on, sn: _codec.nextSn()));
+
+  @override
   Future<void> setEqPreset(EqPreset preset) => _send(S40Codec.setEqPreset(preset, sn: _codec.nextSn()));
 
   @override

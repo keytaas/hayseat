@@ -17,6 +17,9 @@ abstract class HeadphoneTransport {
 
   Future<void> setAncMode(AncMode mode);
   Future<void> setAncLevel(AncLevel level);
+
+  /// Antiviento: opción que se activa encima del ANC.
+  Future<void> setWindNoise(bool on);
   Future<void> setEqPreset(EqPreset preset);
   Future<void> setCustomEq(List<EqBand> bands);
 
