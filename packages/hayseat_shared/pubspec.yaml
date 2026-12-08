@@ -1,5 +1,5 @@
 name: hayseat_shared
-description: Puente entre HaySeat y su widget de iOS (App Group).
+description: Puente nativo (widget de iOS y Bluetooth SPP en Android).
 version: 0.1.0
 publish_to: none
 
@@ -15,4 +15,7 @@ flutter:
   plugin:
     platforms:
       ios:
+        pluginClass: HaySeatSharedPlugin
+      android:
+        package: com.hayseat.hayseat_shared
         pluginClass: HaySeatSharedPlugin
