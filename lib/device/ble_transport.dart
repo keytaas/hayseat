@@ -23,13 +23,26 @@ class BleTransport implements HeadphoneTransport {
   final _link = StreamController<LinkState>.broadcast();
   final _codec = S40Codec();
   final _found = <String, BleDevice>{};
+  final _rx = <int>[];
+  final _battery = StreamController<int>.broadcast();
   BleDevice? _device;
   BleCharacteristic? _write;
   StreamSubscription<bool>? _connSub;
   StreamSubscription<Uint8List>? _notifySub;
+  StreamSubscription<Uint8List>? _batterySub;
 
   @override
   Stream<LinkState> get linkState => _link.stream;
+
+  @override
+  Stream<int> get battery => _battery.stream;
+
+  @override
+  Future<void> requestBattery() async {
+    try {
+      await _send(S40Codec.getBattery(sn: _codec.nextSn()));
+    } catch (_) {}
+  }
 
   @override
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)}) {
@@ -105,14 +118,14 @@ class BleTransport implements HeadphoneTransport {
       try {
         await device.discoverServices();
         _write = await device.getCharacteristic(channel.write, service: channel.service);
-        // CF06 no responde a estas tramas (verificado). Se mantiene la
-        // suscripción como en la app oficial; si falla, el control sigue.
+        // Respuestas por CF06 (p. ej. la batería). Si falla, el control sigue.
         try {
           await _notifySub?.cancel();
           final notify = await device.getCharacteristic(channel.notify, service: channel.service);
-          _notifySub = notify.onValueReceived.listen((_) {});
+          _notifySub = notify.onValueReceived.listen(_onData);
           await notify.notifications.subscribe();
         } catch (_) {}
+        await _subscribeBatteryService(device);
       } finally {
         _setupFuture = null;
       }
@@ -152,9 +165,35 @@ class BleTransport implements HeadphoneTransport {
     await connect(DeviceInfo(id: found.deviceId, name: _label(found)));
   }
 
+  /// Servicio estándar de batería (0x180F), si los audífonos lo ofrecen.
+  Future<void> _subscribeBatteryService(BleDevice device) async {
+    try {
+      await _batterySub?.cancel();
+      final c = await device.getCharacteristic(kBatteryLevelChar, service: kBatteryService);
+      _batterySub = c.onValueReceived.listen((v) {
+        if (v.isNotEmpty && v.first <= 100) _battery.add(v.first);
+      });
+      try {
+        await c.notifications.subscribe();
+      } catch (_) {}
+      final v = await c.read();
+      if (v.isNotEmpty && v.first <= 100) _battery.add(v.first);
+    } catch (_) {}
+  }
+
+  void _onData(Uint8List bytes) {
+    _rx.addAll(bytes);
+    if (_rx.length > 512) _rx.clear();
+    for (final f in S40Codec.parse(_rx)) {
+      final b = S40Codec.parseBattery(f);
+      if (b != null) _battery.add(b);
+    }
+  }
+
   @override
   Future<void> disconnect() async {
     await _notifySub?.cancel();
+    await _batterySub?.cancel();
     await _connSub?.cancel();
     await _device?.disconnect();
     _device = null;
@@ -191,6 +230,7 @@ class BleTransport implements HeadphoneTransport {
   @override
   void dispose() {
     _link.close();
+    _battery.close();
   }
 }
 
@@ -198,6 +238,9 @@ class BleTransport implements HeadphoneTransport {
 /// y el byte de modelo 0x22. [SUPOSICIÓN] posición exacta del byte sin
 /// confirmar: se acepta si aparece en la carga útil.
 const int kS40CompanyId = 0x534C;
+
+const String kBatteryService = '0000180f-0000-1000-8000-00805f9b34fb';
+const String kBatteryLevelChar = '00002a19-0000-1000-8000-00805f9b34fb';
 const int kS40ModelByte = 0x22;
 
 bool isS40Advertisement(BleDevice d) {

@@ -6,6 +6,12 @@ import '../domain/models.dart';
 abstract class HeadphoneTransport {
   Stream<LinkState> get linkState;
 
+  /// Batería de los audífonos (0-100) cuando el dispositivo la informa.
+  Stream<int> get battery;
+
+  /// Pide la batería. Si el dispositivo no responde, no pasa nada.
+  Future<void> requestBattery();
+
   /// Dispositivos encontrados mientras dura el escaneo.
   Stream<List<DeviceInfo>> scan({Duration timeout = const Duration(seconds: 8)});
 

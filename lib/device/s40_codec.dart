@@ -14,6 +14,7 @@ class S40Codec {
   static const int direction = 0xC0;
   static const List<int> footer = [0xDD, 0xEE, 0xFF];
 
+  static const int cmdGetDeviceInfo = 0x02;
   static const int cmdSetDeviceInfo = 0x08;
   static const int cmdSendDeviceFile = 0x12;
   static const int cmdSetDeviceConfig = 0xF2;
@@ -51,6 +52,23 @@ class S40Codec {
 
   static Uint8List setAncMode(AncMode mode, {int sn = 0}) =>
       frame(cmdSetDeviceInfo, [0x02, attrAncMode, mode.code], sn: sn);
+
+  /// Pide la batería: GET_DEVICE_INFO con la máscara de atributos en 4 bytes
+  /// big-endian; la batería es el bit 0x04 (atributo nº 2).
+  static Uint8List getBattery({int sn = 0}) =>
+      frame(cmdGetDeviceInfo, const [0x00, 0x00, 0x00, 0x04], sn: sn);
+
+  /// Batería (0-100) de una respuesta GET_DEVICE_INFO. Los atributos vienen
+  /// como [longitud, id, valor...]; la batería es id 2 con un byte.
+  /// [SUPOSICIÓN] puede haber un byte de estado antes: se busca el patrón.
+  static int? parseBattery(S40Frame f) {
+    if (f.cmd != cmdGetDeviceInfo) return null;
+    final d = f.data;
+    for (var i = 0; i + 2 < d.length; i++) {
+      if (d[i] == 0x02 && d[i + 1] == 0x02 && d[i + 2] <= 100) return d[i + 2];
+    }
+    return null;
+  }
 
   static Uint8List setWindNoise(bool on, {int sn = 0}) =>
       frame(cmdSetDeviceInfo, [0x02, attrWindNoise, on ? 0x01 : 0x00], sn: sn);

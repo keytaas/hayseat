@@ -3,6 +3,7 @@ import 'support/fake_transport.dart';
 import 'package:hayseat/domain/models.dart';
 import 'package:hayseat/state/headphone_controller.dart';
 import 'package:hayseat/state/settings_store.dart';
+import 'package:hayseat/state/shared_bridge.dart';
 
 void main() {
   test('conectar y cambiar ANC envía la trama correcta', () async {
@@ -77,5 +78,18 @@ void main() {
     t.sentFrames.clear();
     await c.reapplyAll();
     expect(t.sentFrames.any((f) => f.endsWith('02 0C 01 DD EE FF')), isTrue);
+  });
+
+  test('al conectar pide la batería y la muestra', () async {
+    final shared = NoopSharedBridge();
+    final t = FakeTransport(latency: Duration.zero)..batteryLevel = 80;
+    final c = HeadphoneController(t, shared: shared)..autoReapply = false;
+    await c.connect(const DeviceInfo(id: 'x', name: 'x'));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(c.battery, 80);
+    expect(shared.last['battery'], 80);
+    t.dropLink();
+    await Future<void>.delayed(Duration.zero);
+    expect(c.battery, isNull);
   });
 }

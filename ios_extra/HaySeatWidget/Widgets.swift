@@ -18,11 +18,12 @@ struct HaySeatEntry: TimelineEntry {
   let anc: AncModeValue
   let presetId: String
   let presets: [EqPresetInfo]
+  var battery: Int? = nil
 }
 
 struct HaySeatProvider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> HaySeatEntry {
-    HaySeatEntry(date: .now, anc: .anc, presetId: "f:0", presets: Array(EqPresetInfo.factory.prefix(3)))
+    HaySeatEntry(date: .now, anc: .anc, presetId: "f:0", presets: Array(EqPresetInfo.factory.prefix(3)), battery: 80)
   }
 
   func snapshot(for configuration: WidgetConfigIntent, in context: Context) async -> HaySeatEntry {
@@ -41,7 +42,8 @@ struct HaySeatProvider: AppIntentTimelineProvider {
       let defaults = ["f:5", "f:2", "f:4"].compactMap { id in all.first { $0.id == id } }
       chosen = Array((all.filter { $0.gains != nil } + defaults).prefix(3))
     }
-    return HaySeatEntry(date: .now, anc: SharedState.ancMode, presetId: SharedState.eqPresetId, presets: chosen)
+    return HaySeatEntry(date: .now, anc: SharedState.ancMode, presetId: SharedState.eqPresetId, presets: chosen,
+                        battery: SharedState.battery)
   }
 }
 
@@ -58,7 +60,7 @@ struct HaySeatWidgetView: View {
 
   private var small: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Label("HigSet-40", systemImage: "headphones").font(.caption).foregroundStyle(.secondary)
+      header
       Text(entry.anc.label).font(.title3.bold()).minimumScaleFactor(0.6).lineLimit(1)
       Spacer(minLength: 0)
       Button(intent: CycleAncIntent()) {
@@ -69,8 +71,33 @@ struct HaySeatWidgetView: View {
     }
   }
 
+  /// Nombre y batería (si se conoce).
+  private var header: some View {
+    HStack(spacing: 4) {
+      Label("HigSet-40", systemImage: "headphones").lineLimit(1)
+      Spacer(minLength: 2)
+      if let b = entry.battery {
+        Image(systemName: batterySymbol(b))
+        Text("\(b)%").monospacedDigit()
+      }
+    }
+    .font(.caption)
+    .foregroundStyle((entry.battery ?? 100) <= 15 ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+  }
+
+  private func batterySymbol(_ b: Int) -> String {
+    switch b {
+    case 88...: return "battery.100percent"
+    case 63..<88: return "battery.75percent"
+    case 38..<63: return "battery.50percent"
+    case 13..<38: return "battery.25percent"
+    default: return "battery.0percent"
+    }
+  }
+
   private var medium: some View {
     VStack(spacing: 8) {
+      header
       HStack(spacing: 6) {
         ForEach([AncModeValue.off, .anc, .transparency], id: \.self) { m in
           Button(intent: SetAncModeIntent(mode: AncModeAppEnum(rawValue: m.rawValue) ?? .off)) {

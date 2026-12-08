@@ -63,4 +63,10 @@ void main() {
     expect(hex(S40Codec.setWindNoise(true)), 'AA BB CC C0 08 00 04 00 02 0C 01 DD EE FF');
     expect(hex(S40Codec.setWindNoise(false)), 'AA BB CC C0 08 00 04 00 02 0C 00 DD EE FF');
   });
+
+  test('pedir y leer la batería', () {
+    expect(hex(S40Codec.getBattery()), 'AA BB CC C0 02 00 05 00 00 00 00 04 DD EE FF');
+    final f = S40Codec.parse([...S40Codec.frame(0x02, [0x00, 0x02, 0x02, 0x4B])]).single;
+    expect(S40Codec.parseBattery(f), 75);
+  });
 }
