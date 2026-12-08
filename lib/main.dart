@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import 'device/ble_transport.dart';
+import 'device/headphone_transport.dart';
+import 'device/spp_transport.dart';
 import 'state/headphone_controller.dart';
 import 'state/settings_store.dart';
 import 'state/shared_bridge.dart';
@@ -9,8 +13,10 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // iOS: BLE (CF00/CF05, verificado). Android: SPP clásico, como la app oficial.
+  final HeadphoneTransport transport = Platform.isAndroid ? SppTransport() : BleTransport();
   final controller = HeadphoneController(
-    BleTransport(),
+    transport,
     store: PrefsSettingsStore(),
     shared: SharedBridge.platform(),
   );
